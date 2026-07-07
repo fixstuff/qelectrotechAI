@@ -272,8 +272,9 @@ class QETApp : public QObject
 		void configureQET();
 		void aboutQET();
 		void receiveMessage(int instanceId, QByteArray message);
-	
+
 	private:
+		void handleAiCommand(const QString &json);
 		template <class T> QList<T *> detectWindows() const;
 		template <class T> void setMainWindowsVisible(bool);
 		QList<QWidget *> floatingToolbarsAndDocksForMainWindow(QMainWindow *) const;

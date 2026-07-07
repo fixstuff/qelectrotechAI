@@ -2,6 +2,7 @@
 .flatpak-builder
 # Qt build output
 *.user
+/build/
 # doxygen Doxyfile output
 doc/*
 !doc/QElectroTech.qch

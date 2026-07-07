@@ -19,12 +19,15 @@
 
 #include "configdialog.h"
 #include "ui/configpage/configpages.h"
+#include "diagram.h"
+#include "diagramview.h"
 #include "editor/ui/qetelementeditor.h"
 #include "elementscollectioncache.h"
 #include "factory/elementfactory.h"
 #include "factory/elementpicturefactory.h"
 #include "projectview.h"
 #include "qetdiagrameditor.h"
+#include "qetgraphicsitem/independenttextitem.h"
 #include "qeticons.h"
 #include "qetmessagebox.h"
 #include "qetproject.h"
@@ -44,6 +47,8 @@
 #define QUOTE(x) STRINGIFY(x)
 #define STRINGIFY(x) #x
 #include <QFontDatabase>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
 #ifdef BUILD_WITHOUT_KF5
@@ -1585,7 +1590,93 @@ void QETApp::receiveMessage(int instanceId, QByteArray message)
 	{
 		QString my_message(str.mid(20));
 		QStringList args_list = QET::splitWithSpaces(my_message);
+
+		// AI control channel: a second `qelectrotechai --ai-cmd '<json>'`
+		// invocation is forwarded here like any other second-instance launch
+		// (SingleApplication already does the IPC — see main.cpp). Recognise
+		// the marker instead of treating the JSON payload as a file to open.
+		qInfo() << "QETApp::receiveMessage(): parsed args_list =" << args_list;
+		int ai_cmd_index = args_list.indexOf(QStringLiteral("--ai-cmd"));
+		if (ai_cmd_index != -1 && ai_cmd_index + 1 < args_list.size())
+		{
+			handleAiCommand(args_list.at(ai_cmd_index + 1));
+			return;
+		}
+
 		openFiles(QETArguments(args_list));
+	}
+}
+
+/**
+	@brief QETApp::handleAiCommand
+	Applies a single AI-issued command to the diagram open in the
+	frontmost diagram editor. Step 0 of the AI control channel: proves an
+	external process can change what a live, already-open GUI shows.
+	Supported "action" values:
+	  - "add_text": places an IndependentTextItem. Fields: text, x, y.
+	@param json a JSON object describing the command
+*/
+void QETApp::handleAiCommand(const QString &json)
+{
+	QJsonParseError parse_error;
+	QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8(), &parse_error);
+	if (parse_error.error != QJsonParseError::NoError || !doc.isObject())
+	{
+		qWarning() << "QETApp::handleAiCommand(): invalid JSON:" << parse_error.errorString();
+		return;
+	}
+	QJsonObject cmd = doc.object();
+	QString action = cmd.value(QStringLiteral("action")).toString();
+
+	QList<QETDiagramEditor *> editors = diagramEditors();
+	if (editors.isEmpty())
+	{
+		qWarning() << "QETApp::handleAiCommand(): no diagram editor is open";
+		return;
+	}
+
+	// currentProjectView()/currentDiagram() depend on MDI focus (the active
+	// subwindow) — an AI command shouldn't require the window to have been
+	// manually clicked first. Prefer the focused diagram if there is one,
+	// otherwise fall back to the first diagram of the first opened project.
+	DiagramView *view = nullptr;
+	if (ProjectView *project_view = editors.first()->currentProjectView())
+		view = project_view->currentDiagram();
+	if (!view)
+	{
+		for (QETDiagramEditor *editor : editors)
+		{
+			for (ProjectView *project_view : editor->openedProjects())
+			{
+				if (!project_view->diagram_views().isEmpty())
+				{
+					view = project_view->diagram_views().first();
+					break;
+				}
+			}
+			if (view) break;
+		}
+	}
+	if (!view)
+	{
+		qWarning() << "QETApp::handleAiCommand(): no diagram view is open";
+		return;
+	}
+	Diagram *diagram = view->diagram();
+
+	if (action == QStringLiteral("add_text"))
+	{
+		QString text = cmd.value(QStringLiteral("text")).toString();
+		qreal x = cmd.value(QStringLiteral("x")).toDouble();
+		qreal y = cmd.value(QStringLiteral("y")).toDouble();
+		IndependentTextItem *item = new IndependentTextItem(text);
+		item->setPos(x, y);
+		diagram->addItem(item);
+		qInfo() << "QETApp::handleAiCommand(): add_text OK:" << text << "at" << x << y;
+	}
+	else
+	{
+		qWarning() << "QETApp::handleAiCommand(): unknown action:" << action;
 	}
 }
 

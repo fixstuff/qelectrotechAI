@@ -24,7 +24,6 @@
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QTextStream>
-#include <QRegularExpression>
 #include <QActionGroup>
 #include <QStringBuilder>
 
@@ -545,21 +544,29 @@ QString QET::joinWithSpaces(const QStringList &string_list) {
 QStringList QET::splitWithSpaces(const QString &string) {
 	// les chaines sont separees par des espaces non echappes
 	// = avec un nombre nul ou pair de backslashes devant
-#if TODO_LIST
-#pragma message("@TODO remove code for QT 5.14 or later")
-#endif
-	QStringList escaped_strings = string.split(QRegularExpression("[^\\]?(?:\\\\)* "),
-#if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)	// ### Qt 6: remove
-						   QString
-#else
-						   Qt
-#endif
-						   ::SkipEmptyParts);
-
+	//
+	// Manual scan instead of a regex split: a delimiter regex here needs to
+	// match the space WITHOUT consuming the character before it, which needs
+	// either a zero-width lookbehind or \K: this codebase's prior attempt
+	// used neither (an ordinary consuming [^\\]? before the space), silently
+	// eating the last character before every real delimiter.
 	QStringList returned_list;
-	foreach(QString escaped_string, escaped_strings) {
-		returned_list << QET::unescapeSpaces(escaped_string);
+	QString current;
+	int backslash_run = 0;
+	for (const QChar &c : string) {
+		if (c == QLatin1Char('\\')) {
+			current += c;
+			++ backslash_run;
+		} else if (c == QLatin1Char(' ') && backslash_run % 2 == 0) {
+			if (!current.isEmpty()) returned_list << QET::unescapeSpaces(current);
+			current.clear();
+			backslash_run = 0;
+		} else {
+			current += c;
+			backslash_run = 0;
+		}
 	}
+	if (!current.isEmpty()) returned_list << QET::unescapeSpaces(current);
 	return(returned_list);
 }
 
