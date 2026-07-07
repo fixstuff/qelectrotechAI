@@ -46,6 +46,8 @@
 #include <iostream>
 #define QUOTE(x) STRINGIFY(x)
 #define STRINGIFY(x) #x
+#include <QDir>
+#include <QFile>
 #include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1608,12 +1610,72 @@ void QETApp::receiveMessage(int instanceId, QByteArray message)
 }
 
 /**
+	@brief aiResponseDir
+	Where handleAiCommand() writes --ai-cmd results for the gateway to poll.
+	Overridable via QELECTROTECHAI_RESPONSE_DIR (matching the fork's
+	env-configurability elsewhere) so a caller can sandbox multiple
+	instances to different directories; defaults next to the system temp dir.
+*/
+static QString aiResponseDir()
+{
+	QByteArray override_dir = qgetenv("QELECTROTECHAI_RESPONSE_DIR");
+	if (!override_dir.isEmpty()) return QString::fromLocal8Bit(override_dir);
+	return QDir(QDir::tempPath()).filePath(QStringLiteral("qelectrotechai-ai-responses"));
+}
+
+/**
+	@brief QETApp::writeAiResponse
+	Writes the result of one handleAiCommand() call so an external caller
+	(the gateway, not the --ai-cmd CLI process itself — that process is
+	already dead by the time this runs, SingleApplication::sendMessage() is
+	fire-and-forget) can retrieve it by polling for this file. Written
+	atomically (temp file + rename) so a concurrent reader never sees a
+	partial write.
+	@param request_id caller-supplied id; silently does nothing if empty —
+	a caller that doesn't ask for a response doesn't get a response file
+	@param ok whether the command succeeded
+	@param error human-readable failure reason; ignored when ok is true
+	@param result action-specific payload; ignored when ok is false
+*/
+void QETApp::writeAiResponse(const QString &request_id, bool ok, const QString &error, const QJsonObject &result)
+{
+	if (request_id.isEmpty()) return;
+
+	QDir dir(aiResponseDir());
+	if (!dir.exists() && !dir.mkpath(QStringLiteral(".")))
+	{
+		qWarning() << "QETApp::writeAiResponse(): cannot create response dir" << dir.path();
+		return;
+	}
+
+	QJsonObject response;
+	response[QStringLiteral("ok")] = ok;
+	response[QStringLiteral("error")] = ok ? QJsonValue() : QJsonValue(error);
+	response[QStringLiteral("result")] = ok ? result : QJsonValue();
+
+	QString final_path = dir.filePath(request_id + QStringLiteral(".json"));
+	QString tmp_path = final_path + QStringLiteral(".tmp");
+	QFile tmp_file(tmp_path);
+	if (!tmp_file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+	{
+		qWarning() << "QETApp::writeAiResponse(): cannot open" << tmp_path;
+		return;
+	}
+	tmp_file.write(QJsonDocument(response).toJson(QJsonDocument::Compact));
+	tmp_file.close();
+
+	QFile::remove(final_path); // QFile::rename() fails if the destination already exists
+	if (!QFile::rename(tmp_path, final_path))
+		qWarning() << "QETApp::writeAiResponse(): rename to" << final_path << "failed";
+}
+
+/**
 	@brief QETApp::handleAiCommand
 	Applies a single AI-issued command to the diagram open in the
-	frontmost diagram editor. Step 0 of the AI control channel: proves an
-	external process can change what a live, already-open GUI shows.
-	Supported "action" values:
+	frontmost diagram editor. Supported "action" values:
 	  - "add_text": places an IndependentTextItem. Fields: text, x, y.
+	Every exit path — success or failure — reports through
+	writeAiResponse() if the command carried a "request_id".
 	@param json a JSON object describing the command
 */
 void QETApp::handleAiCommand(const QString &json)
@@ -1622,16 +1684,19 @@ void QETApp::handleAiCommand(const QString &json)
 	QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8(), &parse_error);
 	if (parse_error.error != QJsonParseError::NoError || !doc.isObject())
 	{
+		// No request_id available yet (couldn't parse the object it would
+		// have come from) — this failure can only be seen in the log.
 		qWarning() << "QETApp::handleAiCommand(): invalid JSON:" << parse_error.errorString();
 		return;
 	}
 	QJsonObject cmd = doc.object();
+	QString request_id = cmd.value(QStringLiteral("request_id")).toString();
 	QString action = cmd.value(QStringLiteral("action")).toString();
 
 	QList<QETDiagramEditor *> editors = diagramEditors();
 	if (editors.isEmpty())
 	{
-		qWarning() << "QETApp::handleAiCommand(): no diagram editor is open";
+		writeAiResponse(request_id, false, QStringLiteral("no diagram editor is open"), {});
 		return;
 	}
 
@@ -1659,7 +1724,7 @@ void QETApp::handleAiCommand(const QString &json)
 	}
 	if (!view)
 	{
-		qWarning() << "QETApp::handleAiCommand(): no diagram view is open";
+		writeAiResponse(request_id, false, QStringLiteral("no diagram view is open"), {});
 		return;
 	}
 	Diagram *diagram = view->diagram();
@@ -1673,10 +1738,14 @@ void QETApp::handleAiCommand(const QString &json)
 		item->setPos(x, y);
 		diagram->addItem(item);
 		qInfo() << "QETApp::handleAiCommand(): add_text OK:" << text << "at" << x << y;
+
+		QJsonObject result;
+		result[QStringLiteral("item_type")] = QStringLiteral("text");
+		writeAiResponse(request_id, true, {}, result);
 	}
 	else
 	{
-		qWarning() << "QETApp::handleAiCommand(): unknown action:" << action;
+		writeAiResponse(request_id, false, QStringLiteral("unknown action: ") + action, {});
 	}
 }
 

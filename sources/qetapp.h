@@ -23,6 +23,7 @@
 #include "titleblock/templatelocation.h"
 
 #include <QByteArray>
+#include <QJsonObject>
 #include <QPalette>
 #include <QSystemTrayIcon>
 #include <QTranslator>
@@ -275,6 +276,7 @@ class QETApp : public QObject
 
 	private:
 		void handleAiCommand(const QString &json);
+		void writeAiResponse(const QString &request_id, bool ok, const QString &error, const QJsonObject &result);
 		template <class T> QList<T *> detectWindows() const;
 		template <class T> void setMainWindowsVisible(bool);
 		QList<QWidget *> floatingToolbarsAndDocksForMainWindow(QMainWindow *) const;
