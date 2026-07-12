@@ -140,7 +140,7 @@ QUndoCommand* ImagePropertiesWidget::associatedUndo() const
 	if (m_scale == value) return nullptr;
 	QPropertyUndoCommand *undo = new QPropertyUndoCommand(m_image, "scale", m_scale, value);
 	undo->enableAnimation();
-	undo->setText(tr("Modifier la taille d'une image"));
+	undo->setText(tr("Resizing an image"));
 	return undo;
 }
 

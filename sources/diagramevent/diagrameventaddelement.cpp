@@ -202,7 +202,7 @@ bool DiagramEventAddElement::buildElement()
 		m_integrate_path = import_loc.projectCollectionPath();
 	}
 	else {
-		qDebug() << "DiagramView::addDroppedElement : Impossible d'ajouter l'element.";
+		qDebug() << "DiagramView::addDroppedElement : unable to add the element.";
 		return false;
 	}
 
@@ -245,7 +245,7 @@ void DiagramEventAddElement::addElement()
 	element -> setRotation(m_element -> rotation());
 	m_diagram -> addItem(element);
 
-	QUndoCommand *undo_object = new QUndoCommand(tr("Ajouter %1").arg(element->name()));
+	QUndoCommand *undo_object = new QUndoCommand(tr("insert %1").arg(element->name()));
 	new AddGraphicsObjectCommand(element, m_diagram, m_element -> pos(), undo_object);
 
 		//When we search for free aligned terminal we temporally remove m_element to

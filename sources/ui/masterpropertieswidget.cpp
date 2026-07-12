@@ -46,26 +46,26 @@ m_project(nullptr)
 	QStringList list;
 	QSettings settings;
 	if (settings.value("genericpanel/folio", false).toBool()) {
-		list << tr("Vignette")
-		<< tr("Label de folio")
-		<< tr("Titre de folio")
+		list << tr("Thumbnail")
+		<< tr("Label folio")
+		<< tr("Title of folio")
 		<< tr("Position");
 	}
 	else {
-		list << tr("Vignette")
-		<< tr("N° de folio")
-		<< tr("Titre de folio")
+		list << tr("Thumbnail")
+		<< tr("N° of folio")
+		<< tr("Title of folio")
 		<< tr("Position");
 	}
 	ui->m_free_tree_widget->setHeaderLabels(list);
 	ui->m_link_tree_widget->setHeaderLabels(list);
 
 	m_context_menu  = new QMenu(this);
-	m_link_action   = new QAction(tr("Lier l'élément"), this);
-	m_unlink_action = new QAction(tr("Délier l'élément"), this);
-	m_show_qtwi     = new QAction(tr("Montrer l'élément"), this);
-	m_show_element  = new QAction(tr("Montrer l'élément maître"), this);
-	m_save_header_state = new QAction(tr("Enregistrer la disposition"), this);
+	m_link_action   = new QAction(tr("Link the item"), this);
+	m_unlink_action = new QAction(tr("Unlink the item"), this);
+	m_show_qtwi     = new QAction(tr("Show item"), this);
+	m_show_element  = new QAction(tr("Show master element"), this);
+	m_save_header_state = new QAction(tr("Save the layout"), this);
 
 	connect(ui->m_free_tree_widget, &QTreeWidget::itemDoubleClicked,
 			this, &MasterPropertiesWidget::showElementFromTWI);
@@ -365,8 +365,8 @@ void MasterPropertiesWidget::on_link_button_clicked()
 
 			// Show a message box with the actual window as parent to ensure it's on top
 			QMessageBox::warning(this->window(),
-								 tr("Nombre maximal d'esclaves atteint."),
-								 tr("Cet élément maître ne peut plus accepter aucun nouveau contact esclave, la limite fixée a été atteinte (Limite: %1).").arg(max_slaves));
+								 tr("Maximum number of slaves reached."),
+								 tr("This master device can no longer accept any new slave contacts, the set limit has been reached (Limit: %1).").arg(max_slaves));
 			return;
 		}
 	}

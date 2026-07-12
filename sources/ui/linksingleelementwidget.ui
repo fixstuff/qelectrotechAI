@@ -17,7 +17,7 @@
    <item row="1" column="2">
     <widget class="QPushButton" name="m_show_this_pb">
      <property name="text">
-      <string>Voir cet élément</string>
+      <string>View this item</string>
      </property>
     </widget>
    </item>
@@ -39,28 +39,28 @@
    <item row="1" column="0">
     <widget class="QPushButton" name="m_unlink_pb">
      <property name="text">
-      <string>Délier</string>
+      <string>Unlink</string>
      </property>
     </widget>
    </item>
    <item row="0" column="2">
     <widget class="QPushButton" name="m_show_linked_pb">
      <property name="text">
-      <string>Voir l'élément lié</string>
+      <string>See the linked item</string>
      </property>
     </widget>
    </item>
    <item row="0" column="0">
     <widget class="QLabel" name="m_label">
      <property name="text">
-      <string>Cet élément est déjà lié</string>
+      <string>This element is already linked</string>
      </property>
     </widget>
    </item>
    <item row="2" column="0" colspan="3">
     <widget class="QLineEdit" name="m_search_field">
      <property name="placeholderText">
-      <string>Recherche</string>
+      <string>Search</string>
      </property>
     </widget>
    </item>
@@ -68,7 +68,7 @@
    <item row="4" column="0" colspan="3">
     <widget class="QLabel" name="m_hidden_masters_label">
      <property name="text">
-      <string>Remarque : les éléments maîtres ayant atteint leur nombre maximal d'esclaves sont masqués.</string>
+      <string>Note: Master elements that have reached their maximum number of slaves are hidden.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

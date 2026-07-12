@@ -1426,9 +1426,9 @@ bool Diagram::fromXml(QDomElement &document,
 		if (state)
 		{
 			QString debug_message =
-				QString("Diagram::fromXml() : Le chargement de "
-					"la description de l'element %1 a "
-					"echoue avec le code d'erreur %2").arg(
+				QString("Diagram::fromXml() : loading the "
+					"description of the element %1 "
+					"failed with error code %2").arg(
 					element_location.path()).arg(state);
 			qDebug() << qPrintable(debug_message);
 			delete nvel_elmt;
@@ -1441,7 +1441,7 @@ bool Diagram::fromXml(QDomElement &document,
 		{
 			removeItem(nvel_elmt);
 			delete nvel_elmt;
-			qDebug() << QStringLiteral("Diagram::fromXml() : Le chargement des parametres d'un element a echoue");
+			qDebug() << QStringLiteral("Diagram::fromXml() : loading the parameters of an element failed");
 		} else {
 			added_elements << nvel_elmt;
 		}
@@ -1900,7 +1900,7 @@ void Diagram::loadFolioSeqHash(QHash<QString,
 void Diagram::changeZValue(QET::DepthOption option)
 {
 	DiagramContent dc(this);
-	QUndoCommand *undo = new QUndoCommand(tr("Modifier la profondeur"));
+	QUndoCommand *undo = new QUndoCommand(tr("Change the depth"));
 	QList<QGraphicsItem *> l = dc.items(DiagramContent::SelectedOnly | \
 					    DiagramContent::Elements | \
 					    DiagramContent::Shapes | \
