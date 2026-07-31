@@ -359,7 +359,7 @@ The following variables can be used:
                </sizepolicy>
               </property>
               <property name="text">
-               <string>Page Num:</string>
+               <string>Page no.:</string>
               </property>
              </widget>
             </item>

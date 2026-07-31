@@ -240,7 +240,7 @@ void ArcEditor::updateRect()
 		if (rect != part->property("rect"))
 		{
 			auto undo= new QPropertyUndoCommand(ellipse, "rect", ellipse->property("rect"), rect);
-			undo->setText("Modifier un arc");
+			undo->setText("Edit an arc");
 			undo->enableAnimation();
 			elementScene()->undoStack().push(undo);
 		}

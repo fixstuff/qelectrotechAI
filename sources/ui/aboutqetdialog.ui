@@ -529,7 +529,7 @@
      </widget>
      <widget class="QWidget" name="tab_8">
       <attribute name="title">
-       <string>log</string>
+       <string>Log</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_3">
        <item>

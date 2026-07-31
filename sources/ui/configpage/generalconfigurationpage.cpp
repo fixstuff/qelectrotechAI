@@ -574,7 +574,7 @@ void GeneralConfigurationPage::on_m_indi_text_font_pb_clicked()
 void GeneralConfigurationPage::on_MaxPartsElementEditorList_sb_valueChanged(int value)
 {
 	if (value > 500) {
-		ui->MaxPartsElementEditorList_sb->setToolTip(tr("To high values might lead to crashes of the application."));
+		ui->MaxPartsElementEditorList_sb->setToolTip(tr("Values that are too high might cause the application to crash."));
 		ui->MaxPartsElementEditorList_sb->setStyleSheet("background-color: orange");
 	} else {
 		ui->MaxPartsElementEditorList_sb->setToolTip("");
