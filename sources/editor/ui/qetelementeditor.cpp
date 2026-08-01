@@ -820,7 +820,7 @@ bool QETElementEditor::checkElement()
 	{
 		dialog_message += "<li>";
 		dialog_message += QString(
-							  tr("<b>%1</b> : %2", "warning title: warning description")
+							  tr("<b>%1</b>: %2", "warning title: warning description")
 							  ).arg(warning.first).arg(warning.second);
 		dialog_message += "</li>";
 	}

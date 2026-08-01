@@ -71,10 +71,6 @@ find_package(SQLite3 REQUIRED)
 
 set(CMAKE_AUTOUIC_SEARCH_PATHS ${QET_DIR}/sources/ui)
 
-qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-set_source_files_properties(${TS_FILES} PROPERTIES OUTPUT_LOCATION "${QET_DIR}/lang")
-qt5_add_translation(QM_FILES ${TS_FILES})
-
 # als laatse
 include(cmake/define_definitions.cmake)
 
@@ -87,7 +83,6 @@ if(WIN32)
         WIN32
         ${QET_RES_FILES}
         ${QET_SRC_FILES}
-        ${QM_FILES}
         ${QET_DIR}/qelectrotech.qrc
     )
 else()
@@ -95,7 +90,6 @@ else()
         ${PROJECT_NAME}
         ${QET_RES_FILES}
         ${QET_SRC_FILES}
-        ${QM_FILES}
         ${QET_DIR}/qelectrotech.qrc
     )
 endif()
@@ -175,5 +169,4 @@ if (NOT MINGW)
         install(FILES misc/qelectrotech.xml    DESTINATION ${QET_MIME_PACKAGE_PATH})
         install(FILES misc/qelectrotech.appdata.xml DESTINATION ${QET_APPDATA_PATH})
     endif()
-    install(FILES ${QM_FILES} DESTINATION ${QET_LANG_PATH})
 endif()

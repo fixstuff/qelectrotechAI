@@ -26,7 +26,6 @@
 #include <QJsonObject>
 #include <QPalette>
 #include <QSystemTrayIcon>
-#include <QTranslator>
 
 class QSplashScreen;
 class QMenu;
@@ -67,9 +66,7 @@ class QETApp : public QObject
 		// methods
 	public:
 		static QETApp *instance();
-		void setLanguage(const QString &);
 		static QString langFromSetting ();
-		void switchLayout(Qt::LayoutDirection);
 		static void printHelp();
 		static void printVersion();
 		static void printLicense();
@@ -102,7 +99,6 @@ class QETApp : public QObject
 		static QString dataDir();
 		static QString documentDir();
 		static QString pictureDir();
-		static QString languagesPath();
 		static QString realPath(const QString &);
 		static QString symbolicPath(const QString &);
 		static QStringList handledFileExtensions();
@@ -158,12 +154,6 @@ class QETApp : public QObject
 #endif
 		
 	public:
-		static void overrideLangDir(const QString &);
-		/**
-			@brief lang_dir
-			Directory containing localization files.
-		*/
-		static QString lang_dir;
 		static QFont diagramTextsFont(qreal = -1.0);
 		static QFont diagramTextsItemFont(qreal = -1.0);
 		static QFont dynamicTextsItemFont(qreal = -1.0);
@@ -187,8 +177,6 @@ class QETApp : public QObject
 		// attributes
 	private:
 		static QETApp *m_qetapp;
-		QTranslator qtTranslator;
-		QTranslator qetTranslator;
 		QSystemTrayIcon *m_qsti;
 		QSplashScreen *m_splash_screen;
 		QMenu *menu_systray;
@@ -283,7 +271,6 @@ class QETApp : public QObject
 		void parseArguments();
 		void initSplashScreen();
 		void setSplashScreenStep(const QString & = QString());
-		void initLanguage();
 		void initFonts();
 		void initStyle();
 		void initConfiguration();

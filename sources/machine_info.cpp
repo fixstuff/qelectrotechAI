@@ -154,7 +154,6 @@ void MachineInfo::send_info_to_debug()
 	qInfo()<< " OS System Native Language Name:"<< QLocale::system().nativeLanguageName();	
 	qInfo()<< "";
 	qInfo()<< " System language defined in QET configuration:"<< QString(QETApp::langFromSetting().toLatin1());
-	qInfo()<< " language Path:"<< QString(QETApp::languagesPath().toLatin1());
 	qInfo()<< " Common Elements Dir:"<< QString(QETApp::commonElementsDir().toLatin1());
 	qInfo()<< " Common TitleBlock Templates Dir:"<< QString(QETApp::commonTitleBlockTemplatesDir().toLatin1());
 	qInfo()<< " Custom Elements Dir:"<< QString(QETApp::customElementsDir().toLatin1());
@@ -468,13 +467,13 @@ int32_t MachineInfo::i_max_available_height() {
 */
 QString MachineInfo::compilation_info()
 {
-	QString compilation_info = "<br />" + QObject::tr("Compilation :   ");
+	QString compilation_info = "<br />" + QObject::tr("Compilation: ");
 	compilation_info +=pc.built.version;
 	
 	compilation_info += "<br>Built with Qt " + pc.built.QT;
 	compilation_info += " - " + pc.built.arch;
-	compilation_info += " - Date : " + pc.built.date;
-	compilation_info += " : " + pc.built.time;
+	compilation_info += " - Date: " + pc.built.date;
+	compilation_info += " " + pc.built.time;
 	if (strlen(GIT_COMMIT_SHA)) {
 		compilation_info += "<br> Git Revision : " + QString(GIT_COMMIT_SHA);
 	}

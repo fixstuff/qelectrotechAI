@@ -114,7 +114,7 @@ QList<ConductorData> WiringListExport::collectConductors(const QDomElement &root
     for (int i = 0; i < conductorNodes.size(); ++i) {
         QDomElement cond = conductorNodes.at(i).toElement();
 
-        if (cond.attribute("num") == "Brücke") continue;
+        if (cond.attribute("num") == "Jumper") continue;
 
         ConductorData data;
         data.index = i;

@@ -1361,7 +1361,7 @@ void DiagramView::createTemplateFromSelection()
 		qDebug() << "Template successfully saved to:" << full_path;
 
 		QMessageBox::information(this, tr("Template saved"),
-								 tr("The template has been successfully saved as :\n%1").arg(full_path));
+								 tr("The template has been successfully saved as:\n%1").arg(full_path));
 	} else {
 		qDebug() << "Error: Could not open file for writing:" << full_path;
 		QMessageBox::critical(this, tr("Error"), tr("The file could not be written."));

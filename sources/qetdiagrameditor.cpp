@@ -2030,7 +2030,7 @@ void QETDiagramEditor::slot_updateWindowsMenu()
 		QString pv_title = project_view -> windowTitle();
 		QAction *action  = windows_menu -> addAction(pv_title);
 		windows_actions -> addAction(action);
-		action -> setStatusTip(QString(tr("Activates the project « %1 »")).arg(pv_title));
+		action -> setStatusTip(QString(tr("Activates the project \"%1\"")).arg(pv_title));
 		action -> setCheckable(true);
 		action -> setChecked(project_view == currentProjectView());
 		connect(action, SIGNAL(triggered()), &windowMapper, SLOT(map()));

@@ -187,7 +187,6 @@ GeneralConfigurationPage::GeneralConfigurationPage(QWidget *parent) :
 		ui->m_user_macros_path_cb->blockSignals(false);
 	}
 
-	fillLang();	
 }
 
 GeneralConfigurationPage::~GeneralConfigurationPage()
@@ -211,7 +210,6 @@ void GeneralConfigurationPage::applyConf()
 		QETApp::instance()->useSystemPalette(must_use_system_colors);
 	}
 	settings.setValue("border-columns_0",ui->m_border_0->isChecked());
-	settings.setValue("lang", ui->m_lang_cb->itemData(ui->m_lang_cb->currentIndex()).toString());
 
 		//hdpi
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
@@ -367,58 +365,6 @@ QString GeneralConfigurationPage::title() const
 QIcon GeneralConfigurationPage::icon() const
 {
 	return(QET::Icons::Settings);
-}
-
-/**
-	@brief GeneralConfigurationPage::fillLang
-	fill all available lang
-*/
-void GeneralConfigurationPage::fillLang()
-{
-	ui->m_lang_cb->addItem(QET::Icons::translation,	tr("System"), "system");
-	ui->m_lang_cb->insertSeparator(1);
-
-		// all lang available on lang directory
-	ui->m_lang_cb->addItem(QET::Icons::sa,		tr("Arabic"), "ar");
-	ui->m_lang_cb->addItem(QET::Icons::br,		tr("Brazilian"), "pt_BR");
-	ui->m_lang_cb->addItem(QET::Icons::catalonia,	tr("Catalan"), "ca");
-	ui->m_lang_cb->addItem(QET::Icons::cs,		tr("Czech"), "cs");
-	ui->m_lang_cb->addItem(QET::Icons::de,		tr("German"), "de");
-	ui->m_lang_cb->addItem(QET::Icons::da,		tr("Danish"), "da");
-	ui->m_lang_cb->addItem(QET::Icons::gr,		tr("Greek"), "el");
-	ui->m_lang_cb->addItem(QET::Icons::en,		tr("English"), "en");
-	ui->m_lang_cb->addItem(QET::Icons::es,		tr("Spanish"), "es");
-	ui->m_lang_cb->addItem(QET::Icons::fr,		tr("French"), "fr");
-	ui->m_lang_cb->addItem(QET::Icons::hr,		tr("Croatian"), "hr");
-	ui->m_lang_cb->addItem(QET::Icons::it,		tr("Italian"), "it");
-	ui->m_lang_cb->addItem(QET::Icons::jp,		tr("Japanese"), "ja");
-	ui->m_lang_cb->addItem(QET::Icons::ko,      tr("Korean"), "ko");
-	ui->m_lang_cb->addItem(QET::Icons::pl,		tr("Polish"), "pl");
-	ui->m_lang_cb->addItem(QET::Icons::pt,		tr("Portuguese"), "pt");
-	ui->m_lang_cb->addItem(QET::Icons::ro,		tr("Romanian"), "ro");
-	ui->m_lang_cb->addItem(QET::Icons::ru,		tr("Russian"), "ru");
-	ui->m_lang_cb->addItem(QET::Icons::sl,		tr("Slovenian"), "sl");
-	ui->m_lang_cb->addItem(QET::Icons::nl,		tr("Dutch"), "nl");
-	ui->m_lang_cb->addItem(QET::Icons::no,		tr("Norwegian"), "nb");
-	ui->m_lang_cb->addItem(QET::Icons::nl_BE,	tr("Belgium-Flemish"), "nl_BE");
-	ui->m_lang_cb->addItem(QET::Icons::tr,		tr("Turkish"), "tr");
-	ui->m_lang_cb->addItem(QET::Icons::hu,		tr("Hungarian"), "hu");
-	ui->m_lang_cb->addItem(QET::Icons::mn,		tr("Mongolian"), "mn");
-	ui->m_lang_cb->addItem(QET::Icons::uk,      tr("Ukrainian"), "uk");
-	ui->m_lang_cb->addItem(QET::Icons::zh,      tr("Chinese"), "zh");
-	ui->m_lang_cb->addItem(QET::Icons::se,      tr("Swedish"), "sv");
-		//set current index to the lang found in setting file
-		//if lang doesn't exist set to system
-	QSettings settings;
-	for (int i=0; i<ui->m_lang_cb->count(); i++)
-	{
-		if (ui->m_lang_cb->itemData(i).toString() == settings.value("lang").toString())
-		{
-			ui->m_lang_cb->setCurrentIndex(i);
-			return;
-		}
-	}
-	ui->m_lang_cb->setCurrentIndex(0);
 }
 
 /**

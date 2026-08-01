@@ -29,7 +29,7 @@ diagramselection::diagramselection(QETProject *prj, QWidget *parent) :
 	QString project_title = prj_ -> title();
 	if (project_title.isEmpty()) project_title = tr("Untitled project");
 
-	ui -> label_prj -> setText( tr("Project : ") + project_title );
+	ui -> label_prj -> setText( tr("Project: ") + project_title );
 	load_TableDiagram();
 }
 

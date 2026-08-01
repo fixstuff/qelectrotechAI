@@ -63,7 +63,7 @@ QByteArray ElementScaler(const QString &file_path, QWidget *parent)
 							QObject::tr("vertical"),
 							QObject::tr("horizontal + vertical")};
 	QString item = QInputDialog::getItem(parent,
-										 QObject::tr("Mirror element :"),
+										 QObject::tr("Mirror element:"),
 										 QObject::tr("direction"), items, 0, false, &ok);
 	int8_t mirrorIndex = 0;
 	if (ok && !item.isEmpty()) {

@@ -55,7 +55,6 @@ class GeneralConfigurationPage : public ConfigPage
 		void on_m_hdpi_round_cb_clicked(bool checked);
 
 	private:
-		void fillLang();
 	
 	private:
 		Ui::GeneralConfigurationPage *ui;

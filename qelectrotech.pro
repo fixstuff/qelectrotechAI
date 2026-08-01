@@ -10,7 +10,6 @@ unix {
         QET_BINARY_PATH            = 'bin/'
         QET_COMMON_COLLECTION_PATH = 'share/qelectrotech/elements/'
         QET_COMMON_TBT_PATH        = 'share/qelectrotech/titleblocks/'
-        QET_LANG_PATH              = 'share/qelectrotech/lang/'
         QET_EXAMPLES_PATH          = 'share/qelectrotech/examples/'
         QET_LICENSE_PATH           = 'doc/qelectrotech/'
         QET_MIME_PACKAGE_PATH      = '../share/mime/packages/'
@@ -26,7 +25,6 @@ win32 {
         QET_BINARY_PATH            = './'
         QET_COMMON_COLLECTION_PATH = 'elements/'
         QET_COMMON_TBT_PATH        = 'titleblocks/'
-        QET_LANG_PATH              = 'lang/'
         QET_LICENSE_PATH           = './'
         # Liste des ressources Windows
     #RC_FILE = qelectrotech.rc
@@ -38,7 +36,6 @@ macx {
         QET_BINARY_PATH            = 'bin/'
         QET_COMMON_COLLECTION_PATH = '../Resources/elements/'
         QET_COMMON_TBT_PATH        = '../Resources/titleblocks/'
-        QET_LANG_PATH              = '../Resources/lang/'
         QET_EXAMPLES_PATH          = 'share/qelectrotech/examples/'
         QET_LICENSE_PATH           = 'doc/qelectrotech/'
         QET_DESKTOP_PATH           = 'share/applications/'
@@ -226,9 +223,6 @@ RESOURCES += qelectrotech.qrc
 # Liste des ressources Windows
 #RC_FILE = ico/windows_icon/qelectrotech.rc
 
-# Fichiers de traduction qui seront installes
-TRANSLATIONS += lang/*.ts
-
 # Modules Qt utilises par l'application
 QT += xml svg network sql widgets printsupport concurrent KWidgetsAddons KCoreAddons gui-private
 
@@ -277,9 +271,6 @@ elements.files     = elements/*
 tbt.path           = $$join(INSTALL_PREFIX,,,$${QET_COMMON_TBT_PATH})
 tbt.files          = titleblocks/*
 
-lang.path          = $$join(INSTALL_PREFIX,,,$${QET_LANG_PATH})
-lang.files         = $$replace(TRANSLATIONS, '.ts', '.qm')
-
 examples.path      = $$join(INSTALL_PREFIX,,,$${QET_EXAMPLES_PATH})
 examples.files     = examples/*
 
@@ -308,8 +299,8 @@ man.path           = $$join(INSTALL_PREFIX,,,$${QET_MAN_PATH})
 man.files          = man/files/*
 man.extra          = sh man/compress_man_pages.sh
 
-# L'installation comprend la copie du binaire, des elements, des fichiers de langue et du fichier LICENSE
-INSTALLS += target elements tbt lang copyright
+# L'installation comprend la copie du binaire, des elements et du fichier LICENSE
+INSTALLS += target elements tbt copyright
 # Sous Unix, on installe egalement l'icone, un fichier .desktop, des fichiers mime et les pages de manuel
 unix {
         INSTALLS += desktop mime_package icons man examples appdata
@@ -317,9 +308,6 @@ unix {
 
 # Options de compilation communes a Unix et MacOS X
 unix {
-        # Chemin des fichiers de traduction ; par defaut : lang/ dans le repertoire d'execution
-        DEFINES += QET_LANG_PATH=$$join(COMPIL_PREFIX,,,$${QET_LANG_PATH})
-
         # Chemin de la collection commune ; par defaut : elements/ dans le repertoire d'execution
         DEFINES += QET_COMMON_COLLECTION_PATH=$$join(COMPIL_PREFIX,,,$${QET_COMMON_COLLECTION_PATH})
 
@@ -329,7 +317,6 @@ unix {
 # Options de compilation specifiques a MacOS X
 macx {
         # les chemins definis precedemment sont relatifs au dossier contenant le binaire executable
-        DEFINES += QET_LANG_PATH_RELATIVE_TO_BINARY_PATH
         DEFINES += QET_COMMON_COLLECTION_PATH_RELATIVE_TO_BINARY_PATH
         
 

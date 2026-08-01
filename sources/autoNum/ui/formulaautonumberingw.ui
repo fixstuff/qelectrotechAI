@@ -38,7 +38,7 @@
       </sizepolicy>
      </property>
      <property name="title">
-      <string>Automatic name :</string>
+      <string>Automatic name:</string>
      </property>
      <layout class="QHBoxLayout" name="horizontalLayout">
       <item>

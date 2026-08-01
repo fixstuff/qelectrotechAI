@@ -75,7 +75,6 @@ QString QETApp::config_dir = QString();
 QString QETApp::data_dir = QString();
 #endif
 
-QString QETApp::lang_dir = QString();
 TitleBlockTemplatesFilesCollection *QETApp::m_common_tbt_collection;
 TitleBlockTemplatesFilesCollection *QETApp::m_company_tbt_collection;
 TitleBlockTemplatesFilesCollection *QETApp::m_custom_tbt_collection;
@@ -120,7 +119,6 @@ QETApp::QETApp() :
 		std::exit(EXIT_SUCCESS);
 	}
 	initConfiguration();
-	initLanguage();
 	QET::Icons::initIcons();
 	initFonts();
 	initStyle();
@@ -201,92 +199,27 @@ QETApp *QETApp::instance()
 }
 
 /**
-	@brief QETApp::setLanguage
-	Change the language used by the application.
-	\~French Change le langage utilise par l'application.
-	\~ @param desired_language :
-	wanted language
-	\~French langage voulu
-*/
-void QETApp::setLanguage(const QString &desired_language) {
-	QString languages_path = languagesPath();
-
-	// load Qt library translations
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)	// ### Qt 6: remove
-	QString qt_l10n_path = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
-#else
-#if TODO_LIST
-#pragma message("@TODO remove code for QT 6 or later")
-#endif
-	QString qt_l10n_path = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
-#endif
-	if (!qtTranslator.load("qt_" + desired_language, qt_l10n_path))
-	{
-		qWarning() << "failed to load"
-				   << "qt_" + desired_language << qt_l10n_path << "("
-				   << __FILE__ << __LINE__ << __FUNCTION__ << ")";
-		if(!qtTranslator.load("qt_" + desired_language, languages_path))
-			qWarning() << "failed to load"
-					   << "qt_" + desired_language << languages_path << "("
-					   << __FILE__ << __LINE__ << __FUNCTION__ << ")";
-	}
-	qApp->installTranslator(&qtTranslator);
-
-	// load translations for the QET application
-	// charge les traductions pour l'application QET
-	// desired_language may be a full locale such as "pt_BR": try that exact
-	// translation, then the base language ("pt"), then fall back to English.
-	// French is the application's source language and needs no translation.
-	const QString base_language = desired_language.section('_', 0, 0);
-	bool loaded = qetTranslator.load("qet_" + desired_language, languages_path);
-	if (!loaded && base_language != desired_language)
-		loaded = qetTranslator.load("qet_" + base_language, languages_path);
-	if (!loaded && base_language != "fr") {
-		// use of the English version by default
-		// utilisation de la version anglaise par defaut
-		if(!qetTranslator.load("qet_en", languages_path))
-			qWarning() << "failed to load"
-					   << "qet_en" << languages_path << "(" << __FILE__
-					   << __LINE__ << __FUNCTION__ << ")";
-	}
-	qApp->installTranslator(&qetTranslator);
-
-	QString ltr_special_string = tr(
-		"LTR",
-		"Translate this string to RTL if you are translating \
-		 to a Right-to-Left language, else translate to LTR"
-	);
-	if (ltr_special_string == "RTL") switchLayout(Qt::RightToLeft);
-}
-
-/**
 	@brief QETApp::langFromSetting
-	@return the langage found in setting file
-	if nothing was found return the system local.
+	@return the system locale.
+
+	The interface is English-only, so this no longer selects a UI translation.
+	It survives because the element and title-block collections are project
+	data and remain multi-language: their names carry per-language variants
+	(see NamesList) and this picks which one to display.
+
+	The full locale (e.g. "pt_BR") is returned rather than just the base
+	language, since collection names carry regional variants too; NamesList
+	falls back on its own when there is no exact match.
 */
 QString QETApp::langFromSetting()
 {
 	if (!lang_is_set)
 	{
-		QSettings settings;
-		system_language = settings.value("lang", "system").toString();
-		if(system_language == "system") {
-			// Keep the full locale (e.g. "pt_BR"), not just the base language
-			// ("pt"): QET ships regional translations (pt_BR, nl_BE, nl_NL) and
-			// truncating here loaded the wrong one. setLanguage() falls back to
-			// the base language when no regional translation exists.
-			system_language = QLocale::system().name();
-		}
+		system_language = QLocale::system().name();
 		lang_is_set = true;
 	}
 
 	return system_language;
-}
-/**
-	Switches the application to the provided layout.
-*/
-void QETApp::switchLayout(Qt::LayoutDirection direction) {
-	qApp->setLayoutDirection(direction);
 }
 
 /**
@@ -1213,74 +1146,6 @@ void QETApp::overrideDataDir(const QString &new_dd) {
 	}
 }
 #endif
-
-/**
-	@brief QETApp::overrideLangDir
-	Redefines the path of the folder containing the language files
-	\~French Redefinit le chemin du dossier contenant les fichiers de langue
-	\~ @param new_ld :
-	New path of the folder containing the language files
-	\~French Nouveau chemin du dossier contenant les fichiers de langue
-*/
-void QETApp::overrideLangDir(const QString &new_ld) {
-	QFileInfo new_ld_info(new_ld);
-	if (new_ld_info.isDir()) {
-		lang_dir = new_ld_info.absoluteFilePath();
-		if (!lang_dir.endsWith("/")) lang_dir += "/";
-	}
-}
-
-/**
-	@brief QETApp::languagesPath
-	@return The path of the folder containing the language files
-	\~French Le chemin du dossier contenant les fichiers de langue
-*/
-QString QETApp::languagesPath()
-{
-	if (!lang_dir.isEmpty()) {
-		return(lang_dir);
-	} else {
-#ifndef QET_LANG_PATH
-	/* in the absence of a compilation option, we use the lang folder,
-	 *  located next to the executable binary
-	 * en l'absence d'option de compilation, on utilise le dossier lang,
-	 *  situe a cote du binaire executable
-	 */
-	{
-		const QString bin_dir = QCoreApplication::applicationDirPath();
-		const QString next_to_bin = bin_dir + "/lang/";
-		// Some packagings (notably the Windows installer) put the binary in a
-		// "bin" subfolder while "lang" sits beside it (../lang). Fall back to
-		// that layout when the folder next to the binary is absent, so the
-		// translations are found without a --lang-dir argument. See issue #86.
-		if (!QDir(next_to_bin).exists()) {
-			const QString sibling_of_bin =
-				QDir::cleanPath(bin_dir + "/../lang") + "/";
-			if (QDir(sibling_of_bin).exists())
-				return(sibling_of_bin);
-		}
-		return(next_to_bin);
-	}
-#else
-	#ifndef QET_LANG_PATH_RELATIVE_TO_BINARY_PATH
-		/* the compilation option represents
-		 *  a classic absolute or relative path
-		 * l'option de compilation represente
-		 *  un chemin absolu ou relatif classique
-		 */
-		return(QUOTE(QET_LANG_PATH));
-	#else
-		/* the compilation option represents a path relative
-		 *  to the folder containing the executable binary
-		 * l'option de compilation represente un chemin relatif
-		 *  au dossier contenant le binaire executable
-		 */
-		return(QCoreApplication::applicationDirPath()
-			   + "/" + QUOTE(QET_LANG_PATH));
-	#endif
-#endif
-	}
-}
 
 /**
 	@brief QETApp::closeEveryEditor
@@ -2280,10 +2145,6 @@ void QETApp::parseArguments()
 	}
 #endif
 
-	if (qet_arguments_.langDirSpecified()) {
-		overrideLangDir(qet_arguments_.langDir());
-	}
-
 	if (qet_arguments_.printLicenseRequested()) {
 		printLicense();
 		non_interactive_execution_ = true;
@@ -2331,16 +2192,6 @@ void QETApp::setSplashScreenStep(const QString &message) {
 						   Qt::AlignBottom | Qt::AlignLeft);
 	}
 	qApp->processEvents();
-}
-
-/**
-	@brief QETApp::initLanguage
-	Determine and apply the language to use for the application
-	\~French Determine et applique le langage a utiliser pour l'application
-*/
-void QETApp::initLanguage()
-{
-	setLanguage(langFromSetting());
 }
 
 /**
@@ -2831,7 +2682,6 @@ void QETApp::printHelp()
 #ifdef QET_ALLOW_OVERRIDE_DD_OPTION
 		+ tr("  --data-dir=DIR                Define data directory\n")
 #endif
-		+ tr("  --lang-dir=DIR                Define the language files directory\n")
 	);
 	std::cout << qPrintable(help) << std::endl;
 }

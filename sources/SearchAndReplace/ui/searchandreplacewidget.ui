@@ -35,7 +35,7 @@
       <item>
        <widget class="QLabel" name="m_search">
         <property name="text">
-         <string>Find :</string>
+         <string>Find:</string>
         </property>
        </widget>
       </item>
@@ -238,7 +238,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="m_replace">
         <property name="text">
-         <string>Replace :</string>
+         <string>Replace:</string>
         </property>
        </widget>
       </item>

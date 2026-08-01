@@ -661,7 +661,7 @@ void ElementsCollectionWidget::dirProperties()
 	{
 		QString filePath;
 		if (eci->type() == FileElementCollectionItem::Type) {
-			filePath = tr("Path in the file system :  %1")
+			filePath = tr("Path in the file system: %1")
 						   .arg(
 							   static_cast<FileElementCollectionItem*>(eci)
 								   ->fileSystemPath());
@@ -672,7 +672,7 @@ void ElementsCollectionWidget::dirProperties()
 			% " "
 			% tr("in %n folder(s).", "", eci->directoriesChild().size())
 			% "\n\n"
-			% tr("Path of collection :  %1").arg(eci->collectionPath())
+			% tr("Path of collection: %1").arg(eci->collectionPath())
 			% "\n" % filePath;
 		qInfo() << out;
 		QMessageBox::information(

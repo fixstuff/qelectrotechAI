@@ -72,7 +72,7 @@ void AboutQETDialog::setAbout()
 			"MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.";
 			"<br>"
 			"<br><br>" +
-			tr("Contact : <a href=\"mailto:qet@lists.tuxfamily.org\">qet@lists.tuxfamily.org</a>", "about tab, contact line");
+			tr("Contact: <a href=\"mailto:qet@lists.tuxfamily.org\">qet@lists.tuxfamily.org</a>", "about tab, contact line");
 
 
 

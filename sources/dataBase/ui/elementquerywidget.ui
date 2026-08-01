@@ -211,7 +211,7 @@
       <item row="1" column="0">
        <widget class="QLabel" name="label_4">
         <property name="text">
-         <string>Filter :</string>
+         <string>Filter:</string>
         </property>
        </widget>
       </item>
@@ -406,7 +406,7 @@
      <item>
       <widget class="QLabel" name="label_3">
        <property name="text">
-        <string>SQL query :</string>
+        <string>SQL query:</string>
        </property>
       </widget>
      </item>

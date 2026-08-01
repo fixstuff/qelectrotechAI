@@ -28,7 +28,7 @@
         <item>
          <widget class="QLabel" name="label_3">
           <property name="text">
-           <string>Folios to print :</string>
+           <string>Folios to print:</string>
           </property>
          </widget>
         </item>
@@ -105,12 +105,12 @@
              </item>
              <item>
               <property name="text">
-               <string>From the date of :</string>
+               <string>From the date of:</string>
               </property>
              </item>
              <item>
               <property name="text">
-               <string>At the date of :</string>
+               <string>At the date of:</string>
               </property>
              </item>
             </widget>

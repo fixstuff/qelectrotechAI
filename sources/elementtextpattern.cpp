@@ -243,7 +243,7 @@ void ImportElementTextPattern::apply(QString name, bool erase) const
 	}
 	
 	QUndoStack &undo_stack = m_element->diagram()->undoStack();
-	undo_stack.beginMacro(QObject::tr("Import the text configuration : %1").arg(name.remove(".xml")));
+	undo_stack.beginMacro(QObject::tr("Import the text configuration: %1").arg(name.remove(".xml")));
 	
 		//erase existing texts and groups
 	if (erase)

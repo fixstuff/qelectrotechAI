@@ -51,7 +51,7 @@ ArcEditor::ArcEditor(QETElementEditor *editor, PartArc *arc, QWidget *parent) :
 	QVBoxLayout *v_layout = new QVBoxLayout(this);
 
 	QGridLayout *grid = new QGridLayout();
-	grid -> addWidget(new QLabel(tr("Center : ")),            0, 0);
+	grid -> addWidget(new QLabel(tr("Center: ")),             0, 0);
 	grid -> addWidget(new QLabel("x"),                        1, 0, Qt::AlignRight);
 	grid -> addWidget(x,                                      1, 1);
 	grid -> addWidget(new QLabel("y"),                        1, 2);

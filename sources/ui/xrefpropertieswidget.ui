@@ -39,7 +39,7 @@
         <item>
          <widget class="QLabel" name="label_3">
           <property name="text">
-           <string>Positioning :</string>
+           <string>Positioning:</string>
           </property>
          </widget>
         </item>
@@ -246,14 +246,14 @@
         <item row="0" column="0">
          <widget class="QLabel" name="label">
           <property name="text">
-           <string>Prefix of power contacts :</string>
+           <string>Prefix of power contacts:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
          <widget class="QLabel" name="label_2">
           <property name="text">
-           <string>Prefix of delayed contacts :</string>
+           <string>Prefix of delayed contacts:</string>
           </property>
          </widget>
         </item>
@@ -266,7 +266,7 @@
         <item row="2" column="0">
          <widget class="QLabel" name="label_5">
           <property name="text">
-           <string>Prefix of changeover contacts :</string>
+           <string>Prefix of changeover contacts:</string>
           </property>
          </widget>
         </item>
