@@ -46,6 +46,7 @@
 #include "../titleblockproperties.h"
 #include "../undocommand/addgraphicsobjectcommand.h"
 #include "../undocommand/changeelementinformationcommand.h"
+#include "../utils/qetutils.h"
 
 #include <QDate>
 #include <QImage>
@@ -1007,6 +1008,24 @@ bool AiCommands::execute(const QJsonObject &command,
 		auto *model = new ProjectDBModel(diagram->project(), diagram->project());
 		model->setIdentifier(identifier);
 		model->setQuery(query);
+
+			//Cell and header presentation, exactly the six values
+			//QetGraphicsTableFactory sets from the GUI's add-table dialog.
+			//Leaving them unset is not merely cosmetic: the model writes them
+			//to the .qet on save, an unset alignment saves as an empty string,
+			//and reading that back yields -1 — every text flag set at once,
+			//Qt::TextDontPrint included. The reloaded table then draws its
+			//grid and headers with every cell blank.
+		const QFont table_font = QETApp::diagramTextsFont();
+		const QString margins = QETUtils::marginsToString(QMargins(2, 0, 2, 0));
+		model->setData(model->index(0, 0),
+			       int(Qt::AlignLeft | Qt::AlignVCenter), Qt::TextAlignmentRole);
+		model->setData(model->index(0, 0), table_font, Qt::FontRole);
+		model->setData(model->index(0, 0), margins, Qt::UserRole + 1);
+		model->setHeaderData(0, Qt::Horizontal,
+				     int(Qt::AlignLeft | Qt::AlignVCenter), Qt::TextAlignmentRole);
+		model->setHeaderData(0, Qt::Horizontal, table_font, Qt::FontRole);
+		model->setHeaderData(0, Qt::Horizontal, margins, Qt::UserRole + 1);
 
 		auto *table = new QetGraphicsTableItem();
 		table->setModel(model);

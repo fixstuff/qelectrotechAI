@@ -252,9 +252,17 @@ QDomElement ProjectDBModel::toXml(QDomDocument &document) const
 	
 	//Add index 0,0 data
 	auto index_00 = document.createElement("index00");
-	index_00.setAttribute("font", m_index_0_0_data.value(Qt::FontRole).toString());
+		//value<QFont>(), not toString(): a QVariant holding a QFont has no
+		//string conversion, so toString() answers an empty string and the
+		//font is silently lost on every save.
+	index_00.setAttribute("font", m_index_0_0_data.value(Qt::FontRole).value<QFont>().toString());
+		//valueToKeys(), not valueToKey(): an alignment is a combination —
+		//AlignLeft|AlignVCenter — and valueToKey() only names values that
+		//match one enumerator exactly, so it answers null for any real
+		//alignment and the attribute is written empty.
 	auto me = QMetaEnum::fromType<Qt::Alignment>();
-	index_00.setAttribute("alignment", me.valueToKey(m_index_0_0_data.value(Qt::TextAlignmentRole).toInt()));
+	index_00.setAttribute("alignment", QString::fromLatin1(
+				      me.valueToKeys(m_index_0_0_data.value(Qt::TextAlignmentRole).toInt())));
 	dom_element.appendChild(index_00);
 	index_00.setAttribute("margins", m_index_0_0_data.value(Qt::UserRole+1).toString());
 	
@@ -290,10 +298,25 @@ void ProjectDBModel::fromXml(const QDomElement &element)
 	//Index 0,0
 	auto index_00 = element.firstChildElement("index00");
 	QFont font_;
-	font_.fromString(index_00.attribute("font"));
+		//An empty or malformed description leaves font_ default constructed,
+		//which is a usable font — but only because fromString() is checked.
+	if (!font_.fromString(index_00.attribute("font"))) {
+		font_ = QETApp::diagramTextsFont();
+	}
 	m_index_0_0_data.insert(Qt::FontRole, font_);
+		//keyToValue() answers -1 when the key is missing or unknown, and an
+		//alignment of -1 is every flag set at once — Qt::TextDontPrint
+		//included, so every cell of the table draws nothing. A table saved
+		//without an explicit alignment (the attribute is written empty) would
+		//come back permanently blank. Fall back to the default instead.
+		//keysToValue() reads both a single key and a combination, so files
+		//written before valueToKeys() was used here still load.
 	auto me = QMetaEnum::fromType<Qt::Alignment>();
-	m_index_0_0_data.insert(Qt::TextAlignmentRole, me.keyToValue(index_00.attribute("alignment").toStdString().data()));
+	auto alignment_ = me.keysToValue(index_00.attribute("alignment").toStdString().data());
+	if (alignment_ < 0) {
+		alignment_ = int(Qt::AlignLeft | Qt::AlignVCenter);
+	}
+	m_index_0_0_data.insert(Qt::TextAlignmentRole, alignment_);
 	m_index_0_0_data.insert(Qt::UserRole+1, index_00.attribute("margins"));
 	
 	QETXML::modelHeaderDataFromXml(element.firstChildElement("header_data"), this);

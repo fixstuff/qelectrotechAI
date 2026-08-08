@@ -463,7 +463,13 @@ QDomElement QETXML::modelHeaderDataToXml(
 					auto dom_data = parent_document.createElement("data");
 					dom_data.setAttribute("section", QString::number(section));
 					dom_data.setAttribute("orientation", meta_enum_ori.valueToKey(orientation_));
-					dom_data.setAttribute("role", meta_enum_role.valueToKey(role));
+						//Roles past Qt::UserRole have no enumerator name, so
+						//valueToKey() answers null and the attribute would be
+						//written empty — the role, and its value, are then lost
+						//on load. Fall back to the number.
+					const char *role_key = meta_enum_role.valueToKey(role);
+					dom_data.setAttribute("role", role_key ? QString::fromLatin1(role_key)
+											: QString::number(role));
 
 					auto text_node = parent_document.createTextNode("");
 					if (role == Qt::DisplayRole
@@ -481,8 +487,19 @@ QDomElement QETXML::modelHeaderDataToXml(
 					}
 					else if (role == Qt::TextAlignmentRole)
 					{
+							//valueToKeys(), not valueToKey(): an alignment is a
+							//combination of flags, which never matches a single
+							//enumerator, so valueToKey() answers null and the
+							//alignment is written empty. Read back that becomes
+							//-1 — every flag set, Qt::TextDontPrint included —
+							//and the header draws nothing at all.
 						auto me = QMetaEnum::fromType<Qt::Alignment>();
-						text_node.setData(me.valueToKey(variant.toInt()));
+						text_node.setData(QString::fromLatin1(me.valueToKeys(variant.toInt())));
+					}
+					else {
+							//Anything else (the margins string at UserRole+1)
+							//round-trips as text rather than being dropped.
+						text_node.setData(variant.toString());
 					}
 					dom_data.appendChild(text_node);
 					dom_element.appendChild(dom_data);
@@ -525,11 +542,14 @@ void QETXML::modelHeaderDataFromXml(
 							"orientation",
 							"Horizontal"
 							).toStdString().data()));
-		auto role_ = meta_enum_role.keyToValue(
-					child.attribute(
-						"role",
-						"DisplayRole"
-						).toStdString().data());
+			//A role is written as its enumerator name, or as a bare number for
+			//the roles past Qt::UserRole that have no name.
+		const auto role_attribute = child.attribute("role", "DisplayRole");
+		bool role_is_number = false;
+		auto role_ = role_attribute.toInt(&role_is_number);
+		if (!role_is_number) {
+			role_ = meta_enum_role.keyToValue(role_attribute.toStdString().data());
+		}
 		auto text_ = child.text();
 		QVariant data_;
 
@@ -548,8 +568,17 @@ void QETXML::modelHeaderDataFromXml(
 		}
 		else if (role_ == Qt::TextAlignmentRole)
 		{
+				//keysToValue() reads a combination as well as a single key, so
+				//files written before that still load. A negative result means
+				//the alignment is unreadable, and using it would set every
+				//text flag including Qt::TextDontPrint.
 			auto me = QMetaEnum::fromType<Qt::Alignment>();
-			data_ = me.keyToValue(text_.toStdString().data());
+			auto alignment_ = me.keysToValue(text_.toStdString().data());
+			data_ = alignment_ < 0 ? int(Qt::AlignLeft | Qt::AlignVCenter)
+					       : alignment_;
+		}
+		else {
+			data_ = text_;
 		}
 
 		model->setHeaderData(section_, orientation_, data_, role_);
