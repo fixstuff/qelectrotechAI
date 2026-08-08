@@ -306,6 +306,19 @@ QString QETInformation::translatedInfoKey(const QString &info)
 	else if (info == ELMT_SUPPLIER_AUX4)                    return QObject::tr("Supplier of auxiliary 4");
 	else if (info == ELMT_QUANTITY_AUX4)                    return QObject::tr("Quantity of auxiliary 4");
 	else if (info == ELMT_UNITY_AUX4)                       return QObject::tr("Unity of auxiliary 4");
+
+		//Wire list columns (conductor_wirelist_view)
+	else if (info == QLatin1String("wire"))                 return QObject::tr("Wire");
+	else if (info == QLatin1String("from_label"))           return QObject::tr("From");
+	else if (info == QLatin1String("from_terminal"))        return QObject::tr("From terminal");
+	else if (info == QLatin1String("from_position"))        return QObject::tr("From position");
+	else if (info == QLatin1String("to_label"))             return QObject::tr("To");
+	else if (info == QLatin1String("to_terminal"))          return QObject::tr("To terminal");
+	else if (info == QLatin1String("to_position"))          return QObject::tr("To position");
+	else if (info == QLatin1String("wire_color"))           return QObject::tr("Wire colour");
+	else if (info == QLatin1String("wire_section"))         return QObject::tr("Wire section");
+	else if (info == QLatin1String("bus"))                  return QObject::tr("Bus");
+	else if (info == QLatin1String("cable"))                return QObject::tr("Cable");
 	else return QString();
 }
 

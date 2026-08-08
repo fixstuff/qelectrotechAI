@@ -27,6 +27,8 @@
 class Element;
 class QETProject;
 class Diagram;
+class Conductor;
+class Terminal;
 class sqlite3;
 
 /**
@@ -58,6 +60,10 @@ class projectDataBase : public QObject
 		void diagramInfoChanged (Diagram *diagram);
 		void diagramOrderChanged();
 
+		static QString conductorUuid(Conductor *conductor);
+		static QString conductorEnd(Terminal *terminal);
+		static QString conductorName(Terminal *terminal);
+
 	signals:
 		void dataBaseUpdated();
 
@@ -65,9 +71,11 @@ class projectDataBase : public QObject
 		bool createDataBase();
 		void createElementNomenclatureView();
 		void createSummaryView();
+		void createWireListView();
 		void populateDiagramTable();
 		void populateElementTable();
 		void populateElementInfoTable();
+		void populateConductorTable();
 		void populateDiagramInfoTable();
 		void prepareQuery();
 		static QHash<QString, QString> elementInfoToString(
@@ -79,6 +87,7 @@ class projectDataBase : public QObject
 		QSqlDatabase m_data_base;
 		QSqlQuery m_insert_elements_query,
 				  m_insert_element_info_query,
+				  m_insert_conductor_query,
 				  m_remove_element_query,
 				  m_update_element_query,
 				  m_insert_diagram_query,

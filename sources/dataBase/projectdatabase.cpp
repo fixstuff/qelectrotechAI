@@ -17,11 +17,14 @@
 */
 #include "projectdatabase.h"
 
+#include "../conductorproperties.h"
 #include "../diagram.h"
 #include "../diagramposition.h"
 #include "../elementprovider.h"
 #include "../qetapp.h"
+#include "../qetgraphicsitem/conductor.h"
 #include "../qetgraphicsitem/element.h"
+#include "../qetgraphicsitem/terminal.h"
 #include "../qetinformation.h"
 #include "../qetproject.h"
 
@@ -87,6 +90,7 @@ void projectDataBase::updateDB()
 	populateDiagramInfoTable();
 	populateElementTable();
 	populateElementInfoTable();
+	populateConductorTable();
 	emit dataBaseUpdated();
 }
 
@@ -318,8 +322,38 @@ bool projectDataBase::createDataBase()
 		qDebug() << " element_info_table query : " << query_.lastError();
 	}
 
+		//Create the conductor table.
+		//A conductor has no uuid of its own, so it is identified by the pair of
+		//terminals it links — that pair is stable across moves and re-routing,
+		//which is what lets an AI-issued wire label survive the user dragging
+		//things around between two passes.
+	QString conductor_table("CREATE TABLE conductor ("
+							"uuid VARCHAR(200) PRIMARY KEY NOT NULL,"
+							"diagram_uuid VARCHAR(50) NOT NULL,"
+							"num VARCHAR(100),"
+							"formula VARCHAR(100),"
+							"function VARCHAR(100),"
+							"tension_protocol VARCHAR(100),"
+							"wire_color VARCHAR(100),"
+							"wire_section VARCHAR(100),"
+							"bus VARCHAR(100),"
+							"cable VARCHAR(100),"
+							"type VARCHAR(20),"
+							"element1_uuid VARCHAR(50),"
+							"terminal1 VARCHAR(100),"
+							"pos1 VARCHAR(6),"
+							"element2_uuid VARCHAR(50),"
+							"terminal2 VARCHAR(100),"
+							"pos2 VARCHAR(6),"
+							"FOREIGN KEY (diagram_uuid) REFERENCES diagram (uuid)"
+							")");
+	if (!query_.exec(conductor_table)) {
+		qDebug() << " conductor_table query : " << query_.lastError();
+	}
+
 	createElementNomenclatureView();
 	createSummaryView();
+	createWireListView();
 	prepareQuery();
 	updateDB();
 	return true;
@@ -431,6 +465,46 @@ void projectDataBase::createSummaryView()
 	}
 }
 
+/**
+	@brief projectDataBase::createWireListView
+	The wire list (from/to) counterpart of the nomenclature view: one row per
+	conductor, with both ends resolved to the label of the element they land on.
+	Intended to be displayed by a QetGraphicsTableItem, exactly like the
+	nomenclature and summary views.
+*/
+void projectDataBase::createWireListView()
+{
+	QString create_view ("CREATE VIEW conductor_wirelist_view AS SELECT "
+						 "c.num AS wire,"
+						 "c.formula AS formula,"
+						 "c.function AS function,"
+						 "c.tension_protocol AS tension_protocol,"
+						 "c.wire_color AS wire_color,"
+						 "c.wire_section AS wire_section,"
+						 "c.bus AS bus,"
+						 "c.cable AS cable,"
+						 "c.type AS type,"
+						 "ei1.label AS from_label,"
+						 "c.terminal1 AS from_terminal,"
+						 "c.pos1 AS from_position,"
+						 "ei2.label AS to_label,"
+						 "c.terminal2 AS to_terminal,"
+						 "c.pos2 AS to_position,"
+						 "di.title AS title,"
+						 "di.folio AS folio,"
+						 "d.pos AS diagram_position"
+						 " FROM conductor c"
+						 " LEFT JOIN element_info ei1 ON ei1.element_uuid = c.element1_uuid"
+						 " LEFT JOIN element_info ei2 ON ei2.element_uuid = c.element2_uuid"
+						 " LEFT JOIN diagram d ON d.uuid = c.diagram_uuid"
+						 " LEFT JOIN diagram_info di ON di.diagram_uuid = c.diagram_uuid");
+
+	QSqlQuery query(m_data_base);
+	if (!query.exec(create_view)) {
+		qDebug() << query.lastError();
+	}
+}
+
 void projectDataBase::populateDiagramTable()
 {
 	QSqlQuery query_(m_data_base);
@@ -508,6 +582,127 @@ void projectDataBase::populateElementInfoTable()
 	}
 }
 
+/**
+	@brief projectDataBase::conductorEnd
+	@param terminal
+	@return a stable identifier for one end of a conductor: the uuid of the
+	element it lands on plus the terminal's index within that element.
+	Terminal::uuid() is not usable here — element definitions written before
+	terminal uuids existed load with a null one, and every conductor in such a
+	project would then share an identity.
+*/
+QString projectDataBase::conductorEnd(Terminal *terminal)
+{
+	if (!terminal) {
+		return QStringLiteral("{none}");
+	}
+
+	Element *element = terminal->parentElement();
+	if (!element)
+	{
+			//A terminal with no parent element cannot be addressed through one,
+			//so fall back to where it sits.
+		const QPointF point = terminal->dockConductor();
+		return QStringLiteral("{free}#")
+				% QString::number(point.x()) % QStringLiteral(",")
+				% QString::number(point.y());
+	}
+
+	return element->uuid().toString()
+			% QStringLiteral("#")
+			% QString::number(element->terminals().indexOf(terminal));
+}
+
+/**
+	@brief projectDataBase::conductorName
+	@param terminal
+	@return the terminal's name, or its index within its element when the
+	element definition carries no name for it — a wire list with an empty
+	from/to column is not a wire list.
+*/
+QString projectDataBase::conductorName(Terminal *terminal)
+{
+	if (!terminal) {
+		return QString();
+	}
+	if (!terminal->name().isEmpty()) {
+		return terminal->name();
+	}
+
+	Element *element = terminal->parentElement();
+	if (!element) {
+		return QString();
+	}
+	return QStringLiteral("#")
+			% QString::number(element->terminals().indexOf(terminal));
+}
+
+/**
+	@brief projectDataBase::conductorUuid
+	@param conductor
+	@return the identity of a conductor: both of its ends, sorted so the same
+	wire always yields the same string whichever end is terminal1. Conductors
+	carry no uuid of their own.
+*/
+QString projectDataBase::conductorUuid(Conductor *conductor)
+{
+	if (!conductor || !conductor->terminal1 || !conductor->terminal2) {
+		return QString();
+	}
+
+	const QString end1 = conductorEnd(conductor->terminal1);
+	const QString end2 = conductorEnd(conductor->terminal2);
+	return end1 < end2 ? end1 % QStringLiteral("|") % end2
+			  : end2 % QStringLiteral("|") % end1;
+}
+
+/**
+	@brief projectDataBase::populateConductorTable
+	Populate the conductor table
+*/
+void projectDataBase::populateConductorTable()
+{
+	QSqlQuery query(m_data_base);
+	query.exec(QStringLiteral("DELETE FROM conductor"));
+
+	for (auto *diagram : m_project->diagrams())
+	{
+		for (auto *conductor : diagram->conductors())
+		{
+			const QString uuid = conductorUuid(conductor);
+			if (uuid.isEmpty()) {
+				continue;
+			}
+
+			const ConductorProperties prop = conductor->properties();
+			Element *elmt1 = conductor->terminal1->parentElement();
+			Element *elmt2 = conductor->terminal2->parentElement();
+
+			m_insert_conductor_query.bindValue(QStringLiteral(":uuid"), uuid);
+			m_insert_conductor_query.bindValue(QStringLiteral(":diagram_uuid"), diagram->uuid().toString());
+			m_insert_conductor_query.bindValue(QStringLiteral(":num"), prop.text);
+			m_insert_conductor_query.bindValue(QStringLiteral(":formula"), prop.m_formula);
+			m_insert_conductor_query.bindValue(QStringLiteral(":function"), prop.m_function);
+			m_insert_conductor_query.bindValue(QStringLiteral(":tension_protocol"), prop.m_tension_protocol);
+			m_insert_conductor_query.bindValue(QStringLiteral(":wire_color"), prop.m_wire_color);
+			m_insert_conductor_query.bindValue(QStringLiteral(":wire_section"), prop.m_wire_section);
+			m_insert_conductor_query.bindValue(QStringLiteral(":bus"), prop.m_bus);
+			m_insert_conductor_query.bindValue(QStringLiteral(":cable"), prop.m_cable);
+			m_insert_conductor_query.bindValue(QStringLiteral(":type"), ConductorProperties::typeToString(prop.type));
+			m_insert_conductor_query.bindValue(QStringLiteral(":element1_uuid"), elmt1 ? elmt1->uuid().toString() : QString());
+			m_insert_conductor_query.bindValue(QStringLiteral(":terminal1"), conductorName(conductor->terminal1));
+			m_insert_conductor_query.bindValue(QStringLiteral(":pos1"), elmt1 ? diagram->convertPosition(elmt1->scenePos()).toString() : QString());
+			m_insert_conductor_query.bindValue(QStringLiteral(":element2_uuid"), elmt2 ? elmt2->uuid().toString() : QString());
+			m_insert_conductor_query.bindValue(QStringLiteral(":terminal2"), conductorName(conductor->terminal2));
+			m_insert_conductor_query.bindValue(QStringLiteral(":pos2"), elmt2 ? diagram->convertPosition(elmt2->scenePos()).toString() : QString());
+
+			if (!m_insert_conductor_query.exec()) {
+				qDebug() << "projectDataBase::populateConductorTable insert error : " << m_insert_conductor_query.lastError();
+			}
+		}
+	}
+}
+
 void projectDataBase::populateDiagramInfoTable()
 {
 	QSqlQuery query(m_data_base);
@@ -580,6 +775,20 @@ void projectDataBase::prepareQuery()
 				   ")");
 	m_insert_element_info_query = QSqlQuery(m_data_base);
 	m_insert_element_info_query.prepare(insert_element_info);
+
+		//INSERT CONDUCTOR
+	QString insert_conductor_query("INSERT INTO conductor ("
+								   "uuid, diagram_uuid, num, formula, function, tension_protocol,"
+								   "wire_color, wire_section, bus, cable, type,"
+								   "element1_uuid, terminal1, pos1,"
+								   "element2_uuid, terminal2, pos2)"
+								   " VALUES ("
+								   ":uuid, :diagram_uuid, :num, :formula, :function, :tension_protocol,"
+								   ":wire_color, :wire_section, :bus, :cable, :type,"
+								   ":element1_uuid, :terminal1, :pos1,"
+								   ":element2_uuid, :terminal2, :pos2)");
+	m_insert_conductor_query = QSqlQuery(m_data_base);
+	m_insert_conductor_query.prepare(insert_conductor_query);
 
 		//REMOVE ELEMENT
 	QString remove_element("DELETE FROM element WHERE uuid=:uuid");

@@ -1,0 +1,76 @@
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#ifndef AICOMMANDS_H
+#define AICOMMANDS_H
+
+#include <QJsonObject>
+#include <QString>
+
+class Conductor;
+class Diagram;
+class Element;
+class QETProject;
+
+/**
+	@brief The AiCommands class
+	Applies the JSON commands that arrive on the AI control channel
+	(--ai-cmd, forwarded to the running instance over the SingleApplication
+	IPC) to the documents that instance has open.
+
+	The command set is built around one workflow: the AI does project and
+	folio setup and drops the symbols on the page, the user moves them and
+	draws the wires, then the AI comes back to label, number and tabulate
+	what the user built. That second pass is why the read actions matter as
+	much as the write ones — and why nothing here ever touches the .qet on
+	disk, which the running editor owns.
+
+	Every mutation goes through the folio's undo stack, so an AI pass is one
+	Ctrl+Z away from being undone.
+*/
+class AiCommands
+{
+	public:
+		static bool execute(const QJsonObject &command,
+				    QJsonObject &result,
+				    QString &error);
+
+		static QString documentation();
+
+	private:
+			//Target resolution
+		static QETProject *resolveProject(const QJsonObject &command,
+						  QString &error);
+		static Diagram *resolveDiagram(const QJsonObject &command,
+					       QString &error);
+		static Element *elementByUuid(QETProject *project,
+					      const QString &uuid);
+		static Conductor *conductorById(QETProject *project,
+						const QString &id);
+
+			//Serialisation of what the user drew
+		static QJsonObject elementToJson(Element *element);
+		static QJsonObject conductorToJson(Conductor *conductor);
+		static QJsonObject folioToJson(Diagram *diagram);
+
+			//Shared helpers
+		static void applyFolioProperties(Diagram *diagram,
+						 const QJsonObject &command);
+		static bool isReadOnlyQuery(const QString &query);
+};
+
+#endif // AICOMMANDS_H

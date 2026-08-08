@@ -41,6 +41,7 @@ class ConductorAutoNumerotation
 
 		//methods
 		void        numerate       ();
+		void        renumber       ();
 		void        applyText      (const QString&);
 		static void newProperties(Diagram *diagram,
 					  ConductorProperties &cp,

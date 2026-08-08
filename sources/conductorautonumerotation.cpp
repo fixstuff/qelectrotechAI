@@ -62,6 +62,19 @@ void ConductorAutoNumerotation::numerate()
 }
 
 /**
+	@brief ConductorAutoNumerotation::renumber
+	Apply the folio's autonumbering rule to this conductor and its potential,
+	whatever their current state.
+	numerate() deliberately leaves alone a conductor that already sits on a
+	numbered potential — it is meant for a wire just drawn. A renumbering pass
+	issued over a finished drawing wants the opposite.
+*/
+void ConductorAutoNumerotation::renumber()
+{
+	numerateNewConductor();
+}
+
+/**
 	@brief ConductorAutoNumerotation::applyText
 	apply the text t to conductor_
 	and all conductors at the same potential

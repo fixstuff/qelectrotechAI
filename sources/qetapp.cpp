@@ -17,6 +17,7 @@
 */
 #include "qetapp.h"
 
+#include "ai/aicommands.h"
 #include "configdialog.h"
 #include "ui/configpage/configpages.h"
 #include "diagram.h"
@@ -1466,7 +1467,16 @@ void QETApp::receiveMessage(int instanceId, QByteArray message)
 		int ai_cmd_index = args_list.indexOf(QStringLiteral("--ai-cmd"));
 		if (ai_cmd_index != -1 && ai_cmd_index + 1 < args_list.size())
 		{
-			handleAiCommand(args_list.at(ai_cmd_index + 1));
+			// This runs inside the readyRead handler of SingleApplication's
+			// local socket. A command that opens a window or otherwise spins
+			// the event loop lets that socket be destroyed underneath us, and
+			// Qt then walks a dangling QIODevice on the way out (SIGSEGV in
+			// QIODevice::channelReadyRead). Hand the command to the event loop
+			// instead, so the socket handler returns first.
+			const QString payload = args_list.at(ai_cmd_index + 1);
+			QMetaObject::invokeMethod(this, [this, payload]() {
+				handleAiCommand(payload);
+			}, Qt::QueuedConnection);
 			return;
 		}
 
@@ -1536,9 +1546,9 @@ void QETApp::writeAiResponse(const QString &request_id, bool ok, const QString &
 
 /**
 	@brief QETApp::handleAiCommand
-	Applies a single AI-issued command to the diagram open in the
-	frontmost diagram editor. Supported "action" values:
-	  - "add_text": places an IndependentTextItem. Fields: text, x, y.
+	Applies a single AI-issued command to the documents open in this instance.
+	The command set itself lives in AiCommands — ask the running instance for
+	it with {"action": "capabilities"}.
 	Every exit path — success or failure — reports through
 	writeAiResponse() if the command carried a "request_id".
 	@param json a JSON object describing the command
@@ -1556,62 +1566,21 @@ void QETApp::handleAiCommand(const QString &json)
 	}
 	QJsonObject cmd = doc.object();
 	QString request_id = cmd.value(QStringLiteral("request_id")).toString();
-	QString action = cmd.value(QStringLiteral("action")).toString();
 
-	QList<QETDiagramEditor *> editors = diagramEditors();
-	if (editors.isEmpty())
-	{
-		writeAiResponse(request_id, false, QStringLiteral("no diagram editor is open"), {});
-		return;
+	QJsonObject result;
+	QString error;
+	const bool ok = AiCommands::execute(cmd, result, error);
+
+	if (ok) {
+		qInfo() << "QETApp::handleAiCommand():"
+			<< cmd.value(QStringLiteral("action")).toString() << "OK";
+	} else {
+		qWarning() << "QETApp::handleAiCommand():"
+			   << cmd.value(QStringLiteral("action")).toString()
+			   << "failed:" << error;
 	}
 
-	// currentProjectView()/currentDiagram() depend on MDI focus (the active
-	// subwindow) — an AI command shouldn't require the window to have been
-	// manually clicked first. Prefer the focused diagram if there is one,
-	// otherwise fall back to the first diagram of the first opened project.
-	DiagramView *view = nullptr;
-	if (ProjectView *project_view = editors.first()->currentProjectView())
-		view = project_view->currentDiagram();
-	if (!view)
-	{
-		for (QETDiagramEditor *editor : editors)
-		{
-			for (ProjectView *project_view : editor->openedProjects())
-			{
-				if (!project_view->diagram_views().isEmpty())
-				{
-					view = project_view->diagram_views().first();
-					break;
-				}
-			}
-			if (view) break;
-		}
-	}
-	if (!view)
-	{
-		writeAiResponse(request_id, false, QStringLiteral("no diagram view is open"), {});
-		return;
-	}
-	Diagram *diagram = view->diagram();
-
-	if (action == QStringLiteral("add_text"))
-	{
-		QString text = cmd.value(QStringLiteral("text")).toString();
-		qreal x = cmd.value(QStringLiteral("x")).toDouble();
-		qreal y = cmd.value(QStringLiteral("y")).toDouble();
-		IndependentTextItem *item = new IndependentTextItem(text);
-		item->setPos(x, y);
-		diagram->addItem(item);
-		qInfo() << "QETApp::handleAiCommand(): add_text OK:" << text << "at" << x << y;
-
-		QJsonObject result;
-		result[QStringLiteral("item_type")] = QStringLiteral("text");
-		writeAiResponse(request_id, true, {}, result);
-	}
-	else
-	{
-		writeAiResponse(request_id, false, QStringLiteral("unknown action: ") + action, {});
-	}
+	writeAiResponse(request_id, ok, error, result);
 }
 
 /**
