@@ -46,6 +46,7 @@
 #include "../titleblockproperties.h"
 #include "../undocommand/addgraphicsobjectcommand.h"
 #include "../undocommand/changeelementinformationcommand.h"
+#include "../undocommand/linkelementcommand.h"
 #include "../utils/qetutils.h"
 
 #include <QDate>
@@ -152,6 +153,64 @@ bool AiCommands::execute(const QJsonObject &command,
 	{
 		result[QStringLiteral("actions")] = QJsonDocument::fromJson(
 					documentation().toUtf8()).array();
+		return true;
+	}
+
+		//Every command otherwise costs a whole process launch on the sending
+		//side, which dominates the time for anything the size of a real
+		//drawing — a few hundred commands spend minutes in startup alone.
+	if (action == QStringLiteral("batch"))
+	{
+		const QJsonArray commands = command.value(QStringLiteral("commands")).toArray();
+		if (commands.isEmpty())
+		{
+			error = QStringLiteral("batch needs a non-empty commands array");
+			return false;
+		}
+
+		const bool keep_going = command.value(QStringLiteral("keep_going")).toBool(false);
+		QJsonArray results;
+		int failures = 0;
+		for (const QJsonValue &value : commands)
+		{
+			const QJsonObject sub = value.toObject();
+			QJsonObject sub_result;
+			QString sub_error;
+			QJsonObject entry;
+			entry[QStringLiteral("action")] = sub.value(QStringLiteral("action"));
+
+			if (sub.value(QStringLiteral("action")).toString()
+					== QStringLiteral("batch"))
+			{
+				entry[QStringLiteral("ok")] = false;
+				entry[QStringLiteral("error")] = QStringLiteral("a batch cannot nest");
+			}
+			else if (execute(sub, sub_result, sub_error))
+			{
+				entry[QStringLiteral("ok")] = true;
+				entry[QStringLiteral("result")] = sub_result;
+			}
+			else
+			{
+				entry[QStringLiteral("ok")] = false;
+				entry[QStringLiteral("error")] = sub_error;
+			}
+
+			if (!entry.value(QStringLiteral("ok")).toBool()) {
+				++failures;
+			}
+			results << entry;
+			if (failures && !keep_going) {
+				break;
+			}
+		}
+
+		result[QStringLiteral("results")] = results;
+		result[QStringLiteral("count")] = results.size();
+		result[QStringLiteral("failures")] = failures;
+			//The batch itself succeeded if it ran; whether each command did is
+			//in the per-command entries, so one bad command in three hundred
+			//does not throw away the report on the other two hundred.
 		return true;
 	}
 
@@ -459,6 +518,73 @@ bool AiCommands::execute(const QJsonObject &command,
 					new ChangeElementInformationCommand(element, old_info, new_info));
 
 		result = elementToJson(element);
+		return true;
+	}
+
+	if (action == QStringLiteral("link_elements"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		Element *element = elementByUuid(
+					project, command.value(QStringLiteral("uuid")).toString());
+		Element *target = elementByUuid(
+					project, command.value(QStringLiteral("to_uuid")).toString());
+		if (!element || !target)
+		{
+			error = QStringLiteral("link_elements needs uuid and to_uuid of two "
+					       "placed elements");
+			return false;
+		}
+		if (element == target)
+		{
+			error = QStringLiteral("an element cannot be linked to itself");
+			return false;
+		}
+
+			//A folio report only accepts its opposite number: a "next" arrow
+			//pairs with a "coming" arrow and nothing else. Saying so here beats
+			//a silent no-op that leaves the sheets uncrossreferenced.
+		const int kind = element->linkType();
+		const int other = target->linkType();
+		const bool report_pair =
+				(kind == Element::NextReport && other == Element::PreviousReport)
+				|| (kind == Element::PreviousReport && other == Element::NextReport);
+		const bool master_slave =
+				(kind == Element::Master && other == Element::Slave)
+				|| (kind == Element::Slave && other == Element::Master);
+		if (!report_pair && !master_slave)
+		{
+			error = QStringLiteral("%1 (%2) cannot link to %3 (%4) — a report "
+					       "pairs with the opposite report, a master with a slave")
+					.arg(element->actualLabel(), element->linkTypeToString(),
+					     target->actualLabel(), target->linkTypeToString());
+			return false;
+		}
+
+		auto *undo = new LinkElementCommand(element);
+		undo->setLink(target);
+		if (element->diagram()) {
+			element->diagram()->undoStack().push(undo);
+		} else {
+			undo->redo();
+			delete undo;
+		}
+
+		if (element->linkedElements().isEmpty())
+		{
+			error = QStringLiteral("the link was refused by %1")
+					.arg(element->actualLabel());
+			return false;
+		}
+
+		result = elementToJson(element);
+		QJsonArray linked;
+		for (Element *e : element->linkedElements()) {
+			linked << e->uuid().toString();
+		}
+		result[QStringLiteral("linked_to")] = linked;
 		return true;
 	}
 
@@ -1769,6 +1895,7 @@ QString AiCommands::documentation()
 {
 	return QStringLiteral(R"([
 {"action":"capabilities","doc":"list the supported actions"},
+{"action":"batch","fields":"commands (array), keep_going?","doc":"run many commands in one call — each command otherwise costs a process launch on the sending side, which dominates the time for a real drawing"},
 {"action":"list_projects","doc":"open projects and their index"},
 {"action":"new_project","fields":"path?, title?","doc":"create a project in the running editor"},
 {"action":"open_project","fields":"path","doc":"open an existing .qet"},
@@ -1779,6 +1906,7 @@ QString AiCommands::documentation()
 {"action":"add_element","fields":"path, x, y, rotation?, folio?, label?, info?, snap?","doc":"place a symbol; path is common://…, custom://… or an absolute .elmt"},
 {"action":"move_element","fields":"uuid, x?, y?, rotation?, snap?","doc":"move or rotate a placed symbol"},
 {"action":"set_element_info","fields":"uuid, info","doc":"set designation, manufacturer, label… ; info.formula wins over info.label and accepts %F %f %c %l %id %prefix — a formula re-derives itself when the user drags the element, a literal label does not"},
+{"action":"link_elements","fields":"uuid, to_uuid","doc":"link a folio report to its opposite number, or a master to a slave — this is what makes a wire continued on another sheet carry a cross reference"},
 {"action":"move_element_text","fields":"uuid, info_name? (default label), x?, y?, dx?, dy?","doc":"move one of an element's texts; some symbols park the label on top of their own body"},
 {"action":"list_elements","fields":"project?, folio?","doc":"placed symbols with uuid, folio cell, info, terminals and the position and size of each text"},
 {"action":"add_text","fields":"text, x, y, folio?","doc":"place an independent text item"},
