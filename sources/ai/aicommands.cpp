@@ -25,6 +25,7 @@
 #include "../dataBase/ui/elementquerywidget.h"
 #include "../dataBase/ui/summaryquerywidget.h"
 #include "../diagram.h"
+#include "../diagramcommands.h"
 #include "../diagramcontext.h"
 #include "../diagramposition.h"
 #include "../diagramview.h"
@@ -35,6 +36,8 @@
 #include "../qetgraphicsitem/ViewItem/projectdbmodel.h"
 #include "../qetgraphicsitem/ViewItem/qetgraphicstableitem.h"
 #include "../qetgraphicsitem/conductor.h"
+#include "../qetgraphicsitem/conductortextitem.h"
+#include "../qetgraphicsitem/dynamicelementtextitem.h"
 #include "../qetgraphicsitem/element.h"
 #include "../qetgraphicsitem/independenttextitem.h"
 #include "../qetgraphicsitem/terminal.h"
@@ -458,6 +461,79 @@ bool AiCommands::execute(const QJsonObject &command,
 		return true;
 	}
 
+	if (action == QStringLiteral("move_element_text"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		Element *element = elementByUuid(
+					project, command.value(QStringLiteral("uuid")).toString());
+		if (!element)
+		{
+			error = QStringLiteral("no element with uuid ")
+					+ command.value(QStringLiteral("uuid")).toString();
+			return false;
+		}
+
+			//"label" is the one worth defaulting to: it is the text an element
+			//always has, and the one that collides with the symbol.
+		QString info_name = QStringLiteral("label");
+		takeString(command, QStringLiteral("info_name"), info_name);
+
+		DynamicElementTextItem *text_item = nullptr;
+		QStringList available;
+		for (DynamicElementTextItem *candidate : element->dynamicTextItems())
+		{
+			available << candidate->infoName();
+			if (candidate->infoName() == info_name)
+			{
+				text_item = candidate;
+				break;
+			}
+		}
+		if (!text_item)
+		{
+			error = QStringLiteral("%1 has no text named %2 (has: %3)")
+					.arg(element->actualLabel(), info_name,
+					     available.join(QStringLiteral(", ")));
+			return false;
+		}
+
+		const QPointF old_pos = text_item->pos();
+		QPointF new_pos = old_pos;
+		if (command.contains(QStringLiteral("x"))) {
+			new_pos.setX(command.value(QStringLiteral("x")).toDouble());
+		}
+		if (command.contains(QStringLiteral("y"))) {
+			new_pos.setY(command.value(QStringLiteral("y")).toDouble());
+		}
+		if (command.contains(QStringLiteral("dx"))) {
+			new_pos.setX(new_pos.x() + command.value(QStringLiteral("dx")).toDouble());
+		}
+		if (command.contains(QStringLiteral("dy"))) {
+			new_pos.setY(new_pos.y() + command.value(QStringLiteral("dy")).toDouble());
+		}
+
+		if (new_pos != old_pos)
+		{
+				//Same command the editor pushes when these texts are dragged
+				//(see ElementTextsMover).
+			auto *undo = new QPropertyUndoCommand(
+						text_item, "pos", QVariant(old_pos), QVariant(new_pos));
+			undo->setText(QObject::tr("Move an element text", "undo caption"));
+			if (element->diagram()) {
+				element->diagram()->undoStack().push(undo);
+			} else {
+				undo->redo();
+				delete undo;
+			}
+		}
+
+		result = elementToJson(element);
+		return true;
+	}
+
 	if (action == QStringLiteral("list_elements"))
 	{
 		QETProject *project = resolveProject(command, error);
@@ -507,6 +583,145 @@ bool AiCommands::execute(const QJsonObject &command,
 		result[QStringLiteral("folio")] = diagram->project()->folioIndex(diagram);
 		result[QStringLiteral("x")] = pos.x();
 		result[QStringLiteral("y")] = pos.y();
+		return true;
+	}
+
+	if (action == QStringLiteral("add_conductor"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+
+		Terminal *t1 = terminalFromJson(
+					project,
+					command.value(QStringLiteral("from")).toObject(),
+					error);
+		if (!t1)
+		{
+			error = QStringLiteral("add_conductor from: ") + error;
+			return false;
+		}
+		Terminal *t2 = terminalFromJson(
+					project,
+					command.value(QStringLiteral("to")).toObject(),
+					error);
+		if (!t2)
+		{
+			error = QStringLiteral("add_conductor to: ") + error;
+			return false;
+		}
+
+		Diagram *diagram = t1->diagram();
+		if (!diagram || diagram != t2->diagram())
+		{
+			error = QStringLiteral("both ends must be on the same folio");
+			return false;
+		}
+			//canBeLinkedTo() is what the GUI asks before it will draw a wire:
+			//it rejects a terminal joined to itself, a duplicate of an existing
+			//conductor, and a terminal that has already taken all it can.
+		if (!t1->canBeLinkedTo(t2))
+		{
+			error = QStringLiteral("these terminals cannot be linked "
+					       "(same terminal, already wired together, "
+					       "or the terminal is full)");
+			return false;
+		}
+
+		Conductor *conductor = new Conductor(t1, t2);
+
+			//Everything below mirrors Terminal::mouseReleaseEvent(), which is
+			//the path a wire drawn by hand takes. A conductor joining an
+			//existing potential adopts that potential's properties and number
+			//rather than being numbered as a new one — replicating it here is
+			//what keeps an AI-drawn wire from becoming a second class of wire.
+		const QSet<Conductor *> potential = conductor->relatedPotentialConductors();
+		ConductorProperties potential_properties;
+		bool inherit = false;
+		if (!potential.isEmpty())
+		{
+			inherit = true;
+			potential_properties = (*potential.begin())->properties();
+			for (Conductor *other : potential) {
+				if (other->properties() != potential_properties) {
+					inherit = false;
+				}
+			}
+		}
+
+		auto *undo = new QUndoCommand();
+		QUndoCommand *add = new AddGraphicsObjectCommand(
+					conductor, diagram, QPointF(), undo);
+		undo->setText(add->text());
+
+		if (inherit)
+		{
+			conductor->rSequenceNum() = (*potential.begin())->sequenceNum();
+			conductor->setProperties(potential_properties);
+		}
+		else
+		{
+			ConductorAutoNumerotation can(conductor, diagram, undo);
+			can.numerate();
+		}
+		diagram->undoStack().push(undo);
+		if (inherit) {
+			conductor->setProperties(potential_properties);
+		}
+
+			//Explicit fields win over whatever the potential or the folio's
+			//autonumbering just decided — the caller asked for them by name.
+		ConductorProperties properties = conductor->properties();
+		bool changed = false;
+		QString value;
+		if (takeString(command, QStringLiteral("function"), value)) {
+			properties.m_function = value; changed = true;
+		}
+		if (takeString(command, QStringLiteral("tension_protocol"), value)) {
+			properties.m_tension_protocol = value; changed = true;
+		}
+		if (takeString(command, QStringLiteral("wire_color"), value)) {
+			properties.m_wire_color = value; changed = true;
+		}
+		if (takeString(command, QStringLiteral("wire_section"), value)) {
+			properties.m_wire_section = value; changed = true;
+		}
+		if (takeString(command, QStringLiteral("bus"), value)) {
+			properties.m_bus = value; changed = true;
+		}
+		if (takeString(command, QStringLiteral("cable"), value)) {
+			properties.m_cable = value; changed = true;
+		}
+		if (changed)
+		{
+			QVariant old_value, new_value;
+			old_value.setValue(conductor->properties());
+			new_value.setValue(properties);
+			auto *property_undo = new QPropertyUndoCommand(
+						conductor, "properties", old_value, new_value);
+			property_undo->setText(
+						QObject::tr("Edit conductor properties", "undo caption"));
+			diagram->undoStack().push(property_undo);
+		}
+
+		QString text;
+		if (takeString(command, QStringLiteral("text"), text))
+		{
+			ConductorAutoNumerotation can(conductor, diagram);
+			can.applyText(text);
+		}
+
+		if (command.contains(QStringLiteral("show_text")))
+		{
+			const bool visible = command.value(QStringLiteral("show_text")).toBool();
+			setConductorTextVisible(conductor, visible);
+			for (Conductor *related : conductor->relatedPotentialConductors(true)) {
+				setConductorTextVisible(related, visible);
+			}
+		}
+
+		result = conductorToJson(conductor);
 		return true;
 	}
 
@@ -609,6 +824,40 @@ bool AiCommands::execute(const QJsonObject &command,
 			setConductorTextVisible(conductor, visible);
 			for (Conductor *related : conductor->relatedPotentialConductors(true)) {
 				setConductorTextVisible(related, visible);
+			}
+		}
+
+			//QElectroTech parks each wire number at its own conductor's
+			//midpoint, so wires sharing a path stack their texts on top of one
+			//another and the numbers become unreadable exactly where the folio
+			//is densest. Moving the text is the same operation as dragging it
+			//in the editor, down to the undo command, and it sets the
+			//moved-by-user flag so the text is not re-centred later.
+		if (command.contains(QStringLiteral("text_x"))
+				|| command.contains(QStringLiteral("text_y")))
+		{
+			if (ConductorTextItem *text_item = conductor->textItem())
+			{
+				const QPointF old_pos = text_item->pos();
+				QPointF new_pos = old_pos;
+				if (command.contains(QStringLiteral("text_x"))) {
+					new_pos.setX(command.value(QStringLiteral("text_x")).toDouble());
+				}
+				if (command.contains(QStringLiteral("text_y"))) {
+					new_pos.setY(command.value(QStringLiteral("text_y")).toDouble());
+				}
+
+				auto *move = new MoveConductorsTextsCommand(conductor->diagram());
+				move->addTextMovement(text_item, old_pos, new_pos,
+						      text_item->wasMovedByUser());
+				text_item->forceMovedByUser(true);
+				text_item->setPos(new_pos);
+				conductor->diagram()->undoStack().push(move);
+			}
+			else
+			{
+				error = QStringLiteral("this conductor has no text to place");
+				return false;
 			}
 		}
 
@@ -776,6 +1025,20 @@ bool AiCommands::execute(const QJsonObject &command,
 			QetGraphicsTableItem::adjustTableToFolio(table);
 		}
 
+			//Columns default to a width that clips "Manufacturer" and
+			//"Folio number" down to stubs. A table whose own headers are
+			//unreadable is not a deliverable, so widen it to the size at which
+			//nothing clips, unless the caller says otherwise. Only ever grows:
+			//a caller that asked for a wider table keeps it.
+		if (command.value(QStringLiteral("fit_columns")).toBool(true)) {
+				//setSize() clamps up to minimumSize() — which already accounts
+				//for both header and cell text — and redistributes the columns
+				//on the way through. Without it every column keeps the same
+				//default width, so "Manufacturer" and "Folio number" are cut to
+				//stubs while narrow columns waste the space they needed.
+			table->setSize(table->size());
+		}
+
 			//A wire list is routinely longer than one folio. Spilling the
 			//remainder onto continuation folios is what the GUI's own table
 			//dialog does, and a table the user has to resize by hand is not a
@@ -807,6 +1070,9 @@ bool AiCommands::execute(const QJsonObject &command,
 							new AddGraphicsObjectCommand(next, current, pos));
 				if (adjust) {
 					QetGraphicsTableItem::adjustTableToFolio(next);
+				}
+				if (command.value(QStringLiteral("fit_columns")).toBool(true)) {
+					next->setSize(next->size());
 				}
 
 				if (next->displayNRow() <= 0)
@@ -1096,6 +1362,93 @@ Conductor *AiCommands::conductorById(QETProject *project, const QString &id)
 }
 
 /**
+	@brief AiCommands::terminalFromJson
+	Resolve one end of a conductor.
+	@param project
+	@param end : {"element": uuid, "terminal": index} — or "terminal_name"
+	instead of "terminal", which is how a wire list actually reads ("DISC
+	[L1-out]"). The index is authoritative when both are given.
+	@param error : filled with the reason when the end cannot be resolved
+	@return the terminal, or nullptr
+
+	Names are not required to be unique within an element, so a name that
+	matches more than one terminal is rejected rather than silently taking the
+	first — landing a wire on the wrong pole of a disconnect is exactly the
+	sort of error nobody finds by looking at the drawing.
+*/
+Terminal *AiCommands::terminalFromJson(QETProject *project,
+				       const QJsonObject &end,
+				       QString &error)
+{
+	if (end.isEmpty())
+	{
+		error = QStringLiteral("expected an object with an element and a terminal");
+		return nullptr;
+	}
+
+	const QString element_uuid = end.value(QStringLiteral("element")).toString();
+	Element *element = elementByUuid(project, element_uuid);
+	if (!element)
+	{
+		error = QStringLiteral("no element with uuid ") + element_uuid;
+		return nullptr;
+	}
+
+	const QList<Terminal *> terminals = element->terminals();
+	if (terminals.isEmpty())
+	{
+		error = element->actualLabel() + QStringLiteral(" has no terminal");
+		return nullptr;
+	}
+
+	if (end.contains(QStringLiteral("terminal")))
+	{
+		const int index = end.value(QStringLiteral("terminal")).toInt(-1);
+		if (index < 0 || index >= terminals.size())
+		{
+			error = QStringLiteral("terminal index %1 is out of range, %2 has %3")
+					.arg(index).arg(element->actualLabel()).arg(terminals.size());
+			return nullptr;
+		}
+		return terminals.at(index);
+	}
+
+	QString name;
+	if (takeString(end, QStringLiteral("terminal_name"), name) && !name.isEmpty())
+	{
+		Terminal *found = nullptr;
+		for (Terminal *terminal : terminals)
+		{
+			if (terminal->name() != name) {
+				continue;
+			}
+			if (found)
+			{
+				error = QStringLiteral("%1 has more than one terminal named %2 — "
+						       "address it by index instead")
+						.arg(element->actualLabel(), name);
+				return nullptr;
+			}
+			found = terminal;
+		}
+		if (!found)
+		{
+			QStringList available;
+			for (Terminal *terminal : terminals) {
+				available << terminal->name();
+			}
+			error = QStringLiteral("%1 has no terminal named %2 (has: %3)")
+					.arg(element->actualLabel(), name, available.join(QStringLiteral(", ")));
+			return nullptr;
+		}
+		return found;
+	}
+
+	error = QStringLiteral("expected a terminal index or a terminal_name");
+	return nullptr;
+}
+
+/**
 	@brief AiCommands::elementToJson
 	@param element
 	@return what a client needs to reason about an element: where it is, both
@@ -1132,6 +1485,26 @@ QJsonObject AiCommands::elementToJson(Element *element)
 		info[key] = context[key].toString();
 	}
 	object[QStringLiteral("info")] = info;
+
+		//The element's own texts, with their footprint. An element label is
+		//parked wherever the element definition put it, which on some symbols
+		//is on top of the body — reporting the box is what lets a caller find
+		//that without looking at a rendering, and move_element_text fixes it.
+	QJsonArray texts;
+	for (DynamicElementTextItem *text_item : element->dynamicTextItems())
+	{
+		const QRectF rect = text_item->boundingRect();
+		QJsonObject text_object;
+		text_object[QStringLiteral("info_name")] = text_item->infoName();
+		text_object[QStringLiteral("text")] = text_item->toPlainText();
+		text_object[QStringLiteral("x")] = text_item->pos().x();
+		text_object[QStringLiteral("y")] = text_item->pos().y();
+		text_object[QStringLiteral("width")] = rect.width();
+		text_object[QStringLiteral("height")] = rect.height();
+		text_object[QStringLiteral("rotation")] = text_item->rotation();
+		texts << text_object;
+	}
+	object[QStringLiteral("texts")] = texts;
 
 	QJsonArray terminals;
 	for (Terminal *terminal : element->terminals())
@@ -1178,6 +1551,22 @@ QJsonObject AiCommands::conductorToJson(Conductor *conductor)
 	Diagram *diagram = conductor->diagram();
 	if (diagram && diagram->project()) {
 		object[QStringLiteral("folio")] = diagram->project()->folioIndex(diagram);
+	}
+
+		//The text's placement and footprint, so a caller can find collisions
+		//by comparing rectangles instead of by looking at a rendering.
+	if (ConductorTextItem *text_item = conductor->textItem())
+	{
+		const QRectF rect = text_item->boundingRect();
+		QJsonObject text_object;
+		text_object[QStringLiteral("x")] = text_item->pos().x();
+		text_object[QStringLiteral("y")] = text_item->pos().y();
+		text_object[QStringLiteral("width")] = rect.width();
+		text_object[QStringLiteral("height")] = rect.height();
+		text_object[QStringLiteral("rotation")] = text_item->rotation();
+		text_object[QStringLiteral("visible")] = properties.m_show_text;
+		text_object[QStringLiteral("moved_by_user")] = text_item->wasMovedByUser();
+		object[QStringLiteral("text_item")] = text_object;
 	}
 
 	const auto end_to_json = [diagram](Terminal *terminal) {
@@ -1342,12 +1731,14 @@ QString AiCommands::documentation()
 {"action":"add_element","fields":"path, x, y, rotation?, folio?, label?, info?, snap?","doc":"place a symbol; path is common://…, custom://… or an absolute .elmt"},
 {"action":"move_element","fields":"uuid, x?, y?, rotation?, snap?","doc":"move or rotate a placed symbol"},
 {"action":"set_element_info","fields":"uuid, info","doc":"set designation, manufacturer, label… ; info.formula wins over info.label and accepts %F %f %c %l %id %prefix — a formula re-derives itself when the user drags the element, a literal label does not"},
-{"action":"list_elements","fields":"project?, folio?","doc":"placed symbols with uuid, folio cell, info and terminals"},
+{"action":"move_element_text","fields":"uuid, info_name? (default label), x?, y?, dx?, dy?","doc":"move one of an element's texts; some symbols park the label on top of their own body"},
+{"action":"list_elements","fields":"project?, folio?","doc":"placed symbols with uuid, folio cell, info, terminals and the position and size of each text"},
 {"action":"add_text","fields":"text, x, y, folio?","doc":"place an independent text item"},
+{"action":"add_conductor","fields":"from {element, terminal|terminal_name}, to {…}, text?, wire_color?, wire_section?, function?, bus?, cable?, tension_protocol?, show_text?","doc":"draw a wire between two terminals, exactly as drawing it by hand would — it inherits an existing potential's number and properties"},
 {"action":"list_conductors","fields":"project?, folio?","doc":"wires with both ends resolved to element and terminal"},
-{"action":"set_conductor","fields":"id, text?, show_text?, formula?, function?, wire_color?, wire_section?, bus?, cable?, tension_protocol?","doc":"label one wire; text and show_text propagate to the whole potential"},
+{"action":"set_conductor","fields":"id, text?, show_text?, text_x?, text_y?, formula?, function?, wire_color?, wire_section?, bus?, cable?, tension_protocol?","doc":"label one wire; text and show_text propagate to the whole potential. text_x/text_y move the number off the conductor midpoint, which is where wires sharing a path stack their texts — list_conductors reports each text's position and size so collisions can be found without looking at a rendering"},
 {"action":"autonum_conductors","fields":"project?, folio?, prefix?, start?, show_text?","doc":"number wires once per potential; uses the folio's autonumbering rule, or plain sequential numbering when a prefix is given; shows the text unless show_text is false"},
-{"action":"add_table","fields":"kind (nomenclature|summary|wirelist), folio?, x?, y?, name?, query?, adjust_to_folio?, paginate?","doc":"add a database-backed table to a folio; paginate spills the overflow onto continuation folios"},
+{"action":"add_table","fields":"kind (nomenclature|summary|wirelist), folio?, x?, y?, name?, query?, adjust_to_folio?, paginate?, fit_columns?","doc":"add a database-backed table to a folio; paginate spills the overflow onto continuation folios; fit_columns defaults to true and widens the table until no header or cell is clipped"},
 {"action":"render_folio","fields":"path, folio?, scale?, width?, height?","doc":"write a png of a folio as it currently looks — the AI's eyes on what the user drew"},
 {"action":"update_database","fields":"project?","doc":"rebuild the project database from the live folios"},
 {"action":"query","fields":"sql, project?, refresh?","doc":"single SELECT over the project database; views: element_nomenclature_view, project_summary_view, conductor_wirelist_view"}

@@ -25,6 +25,7 @@ class Conductor;
 class Diagram;
 class Element;
 class QETProject;
+class Terminal;
 
 /**
 	@brief The AiCommands class
@@ -38,6 +39,12 @@ class QETProject;
 	what the user built. That second pass is why the read actions matter as
 	much as the write ones — and why nothing here ever touches the .qet on
 	disk, which the running editor owns.
+
+	add_conductor exists so the whole chain can also be driven without the
+	user in it — generating a drawing from an existing wire list, or proving
+	the pipeline end to end. It deliberately follows the same path as drawing
+	a wire by hand, potential inheritance and autonumbering included, so an
+	AI-drawn conductor is not a second class of wire.
 
 	Every mutation goes through the folio's undo stack, so an AI pass is one
 	Ctrl+Z away from being undone.
@@ -61,6 +68,9 @@ class AiCommands
 					      const QString &uuid);
 		static Conductor *conductorById(QETProject *project,
 						const QString &id);
+		static Terminal *terminalFromJson(QETProject *project,
+						  const QJsonObject &end,
+						  QString &error);
 
 			//Serialisation of what the user drew
 		static QJsonObject elementToJson(Element *element);
