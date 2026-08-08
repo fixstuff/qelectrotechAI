@@ -1498,6 +1498,17 @@ QJsonObject AiCommands::elementToJson(Element *element)
 				diagram->convertPosition(element->scenePos()).toString();
 	}
 
+		//The footprint the symbol actually occupies on the folio. A conductor
+		//routed across it breaks the rule that wires do not run over
+		//components, and that is only checkable against a real rectangle.
+	const QRectF bounding = element->sceneBoundingRect();
+	QJsonObject rect_object;
+	rect_object[QStringLiteral("x")] = bounding.x();
+	rect_object[QStringLiteral("y")] = bounding.y();
+	rect_object[QStringLiteral("width")] = bounding.width();
+	rect_object[QStringLiteral("height")] = bounding.height();
+	object[QStringLiteral("bounding_rect")] = rect_object;
+
 	const DiagramContext context = element->elementInformations();
 	QJsonObject info;
 	for (const QString &key : context.keys()) {
@@ -1610,6 +1621,24 @@ QJsonObject AiCommands::conductorToJson(Conductor *conductor)
 
 	object[QStringLiteral("from")] = end_to_json(conductor->terminal1);
 	object[QStringLiteral("to")] = end_to_json(conductor->terminal2);
+
+		//The route the wire actually takes, in folio coordinates. Needed to
+		//check it against the element footprints — a wire drawn across a
+		//symbol is a drafting error whatever the netlist says.
+	QJsonArray points;
+	const auto polygons = conductor->path().toSubpathPolygons();
+	for (const QPolygonF &polygon : polygons)
+	{
+		for (const QPointF &point : polygon)
+		{
+			const QPointF scene_point = conductor->mapToScene(point);
+			QJsonObject point_object;
+			point_object[QStringLiteral("x")] = scene_point.x();
+			point_object[QStringLiteral("y")] = scene_point.y();
+			points << point_object;
+		}
+	}
+	object[QStringLiteral("path")] = points;
 
 	return object;
 }
