@@ -438,6 +438,111 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="tab_ai">
+      <attribute name="title">
+       <string>AI control</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayout_ai">
+       <item>
+        <widget class="QGroupBox" name="m_mcp_group_box">
+         <property name="title">
+          <string>Model Context Protocol server</string>
+         </property>
+         <layout class="QGridLayout" name="gridLayout_ai">
+          <item row="0" column="0" colspan="3">
+           <widget class="QLabel" name="m_mcp_intro_label">
+            <property name="text">
+             <string>Lets an AI assistant on this computer (Claude Code or any other MCP client) read and edit the projects open in QElectroTech. Every tool call lands on the undo stack. The server listens on 127.0.0.1 only and is never reachable from the network.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="0" colspan="3">
+           <widget class="QCheckBox" name="m_mcp_enabled_cb">
+            <property name="text">
+             <string>Serve the AI control channel while QElectroTech runs</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="0">
+           <widget class="QLabel" name="m_mcp_port_label">
+            <property name="text">
+             <string>Port</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <widget class="QSpinBox" name="m_mcp_port_sb">
+            <property name="minimum">
+             <number>1024</number>
+            </property>
+            <property name="maximum">
+             <number>65535</number>
+            </property>
+            <property name="value">
+             <number>8390</number>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="2">
+           <spacer name="horizontalSpacer_ai">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>40</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item row="3" column="0" colspan="3">
+           <widget class="QLabel" name="m_mcp_status_label">
+            <property name="text">
+             <string>Status</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="textInteractionFlags">
+             <set>Qt::TextSelectableByMouse</set>
+            </property>
+           </widget>
+          </item>
+          <item row="4" column="0" colspan="3">
+           <widget class="QLabel" name="m_mcp_register_label">
+            <property name="text">
+             <string>Register</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="textInteractionFlags">
+             <set>Qt::TextSelectableByMouse</set>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <spacer name="verticalSpacer_ai">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
      <widget class="QWidget" name="tab">
       <attribute name="title">
        <string>Texts</string>

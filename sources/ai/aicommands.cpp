@@ -49,9 +49,12 @@
 #include "../undocommand/linkelementcommand.h"
 #include "../utils/qetutils.h"
 
+#include <QBuffer>
 #include <QDate>
 #include <QImage>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QPixmap>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
@@ -125,6 +128,21 @@ bool takeString(const QJsonObject &command, const QString &key, QString &out)
 	return true;
 }
 
+/**
+	Encode an image as the png_base64 field of a result. McpProtocol turns
+	that field into an image content block, so the client sees the picture.
+*/
+template <class Paintable>
+void putPngBase64(const Paintable &image, QJsonObject &result)
+{
+	QByteArray bytes;
+	QBuffer buffer(&bytes);
+	buffer.open(QIODevice::WriteOnly);
+	image.save(&buffer, "PNG");
+	result[QStringLiteral("png_base64")] = QString::fromLatin1(bytes.toBase64());
+	result[QStringLiteral("mime")] = QStringLiteral("image/png");
+}
+
 }
 
 /**
@@ -151,8 +169,7 @@ bool AiCommands::execute(const QJsonObject &command,
 		//without shipping its own copy of it.
 	if (action == QStringLiteral("capabilities"))
 	{
-		result[QStringLiteral("actions")] = QJsonDocument::fromJson(
-					documentation().toUtf8()).array();
+		result[QStringLiteral("actions")] = toolSpecs();
 		return true;
 	}
 
@@ -1251,12 +1268,11 @@ bool AiCommands::execute(const QJsonObject &command,
 			return false;
 		}
 
+			//Without a path the image comes back inline (png_base64), which is
+			//what an MCP client wants: the picture in the reply, not a file
+			//to go and fetch.
 		QString path;
-		if (!takeString(command, QStringLiteral("path"), path) || path.isEmpty())
-		{
-			error = QStringLiteral("render_folio needs a path to write the image to");
-			return false;
-		}
+		takeString(command, QStringLiteral("path"), path);
 
 			//The folio's own size is the sane default: it is what the user is
 			//looking at. scale exists because a 1:1 png of an A3 folio is not
@@ -1279,19 +1295,63 @@ bool AiCommands::execute(const QJsonObject &command,
 		image.fill(Qt::white);
 		diagram->toPaintDevice(image, width, height, Qt::KeepAspectRatio);
 
-		if (!image.save(path))
+		if (path.isEmpty()) {
+			putPngBase64(image, result);
+		}
+		else if (!image.save(path))
 		{
 			error = QStringLiteral("could not write the image to ") + path;
 			return false;
 		}
+		else {
+			result[QStringLiteral("path")] = path;
+		}
 
-		result[QStringLiteral("path")] = path;
 		result[QStringLiteral("width")] = width;
 		result[QStringLiteral("height")] = height;
 		result[QStringLiteral("folio")] = diagram->project()
 				? diagram->project()->folioIndex(diagram) : -1;
 		result[QStringLiteral("element_count")] = diagram->elements().size();
 		result[QStringLiteral("conductor_count")] = diagram->conductors().size();
+		return true;
+	}
+
+	if (action == QStringLiteral("screenshot"))
+	{
+		QETDiagramEditor *editor = firstEditor();
+		if (!editor)
+		{
+			error = QStringLiteral("no diagram editor is open");
+			return false;
+		}
+
+			//grab() renders the window's own widgets — the folio view, the
+			//panels, the docks — regardless of what is stacked on top of it,
+			//and works the same under X11 and Wayland. Separate dialogs are
+			//their own windows and do not appear.
+		const QPixmap pixmap = editor->grab();
+		if (pixmap.isNull())
+		{
+			error = QStringLiteral("the editor window could not be captured");
+			return false;
+		}
+
+		QString path;
+		takeString(command, QStringLiteral("path"), path);
+		if (path.isEmpty()) {
+			putPngBase64(pixmap, result);
+		}
+		else if (!pixmap.save(path))
+		{
+			error = QStringLiteral("could not write the image to ") + path;
+			return false;
+		}
+		else {
+			result[QStringLiteral("path")] = path;
+		}
+		result[QStringLiteral("width")] = pixmap.width();
+		result[QStringLiteral("height")] = pixmap.height();
+		result[QStringLiteral("window_title")] = editor->windowTitle();
 		return true;
 	}
 
@@ -1886,37 +1946,409 @@ bool AiCommands::isReadOnlyQuery(const QString &query)
 	return separator == -1 || separator == trimmed.length() - 1;
 }
 
+namespace {
+
+/**
+	One field of a command, as the JSON Schema an MCP client reads.
+*/
+struct FieldSpec
+{
+	const char *name;
+	const char *type; ///< string, number, integer, boolean, object, array
+	const char *doc;
+	bool required = false;
+	QJsonObject extra; ///< enum, properties, items, additionalProperties…
+};
+
+QJsonObject fieldSchema(const FieldSpec &field)
+{
+	QJsonObject schema = field.extra;
+	if (field.type && *field.type) {
+		schema[QStringLiteral("type")] = QString::fromLatin1(field.type);
+	}
+	if (field.doc && *field.doc) {
+		schema[QStringLiteral("description")] = QString::fromUtf8(field.doc);
+	}
+	return schema;
+}
+
+/**
+	Build one tool entry: the MCP shape (name, description, inputSchema),
+	plus "action" so a --ai-cmd caller reading capabilities finds the key
+	it has always used.
+*/
+QJsonObject toolSpec(const char *name,
+		     const char *doc,
+		     const QList<FieldSpec> &fields)
+{
+	QJsonObject properties;
+	QJsonArray required;
+	for (const FieldSpec &field : fields)
+	{
+		properties[QString::fromLatin1(field.name)] = fieldSchema(field);
+		if (field.required) {
+			required << QString::fromLatin1(field.name);
+		}
+	}
+
+	QJsonObject schema;
+	schema[QStringLiteral("type")] = QStringLiteral("object");
+	schema[QStringLiteral("properties")] = properties;
+	if (!required.isEmpty()) {
+		schema[QStringLiteral("required")] = required;
+	}
+
+	QJsonObject tool;
+	tool[QStringLiteral("name")] = QString::fromLatin1(name);
+	tool[QStringLiteral("action")] = QString::fromLatin1(name);
+	tool[QStringLiteral("description")] = QString::fromUtf8(doc);
+	tool[QStringLiteral("inputSchema")] = schema;
+	return tool;
+}
+
+QJsonObject enumOf(std::initializer_list<const char *> values)
+{
+	QJsonArray array;
+	for (const char *value : values) {
+		array << QString::fromLatin1(value);
+	}
+	QJsonObject extra;
+	extra[QStringLiteral("enum")] = array;
+	return extra;
+}
+
+QJsonObject stringMap()
+{
+	QJsonObject strings;
+	strings[QStringLiteral("type")] = QStringLiteral("string");
+	QJsonObject extra;
+	extra[QStringLiteral("additionalProperties")] = strings;
+	return extra;
+}
+
+QJsonObject arrayOfObjects()
+{
+	QJsonObject item;
+	item[QStringLiteral("type")] = QStringLiteral("object");
+	QJsonObject extra;
+	extra[QStringLiteral("items")] = item;
+	extra[QStringLiteral("minItems")] = 1;
+	return extra;
+}
+
+	//One end of a wire: {element, terminal | terminal_name}
+QJsonObject terminalEnd()
+{
+	QJsonObject element;
+	element[QStringLiteral("type")] = QStringLiteral("string");
+	element[QStringLiteral("description")] = QStringLiteral("element uuid, from list_elements");
+	QJsonObject index;
+	index[QStringLiteral("type")] = QStringLiteral("integer");
+	index[QStringLiteral("description")] = QStringLiteral(
+				"terminal index within the element (authoritative when terminal_name is also given)");
+	QJsonObject name;
+	name[QStringLiteral("type")] = QStringLiteral("string");
+	name[QStringLiteral("description")] = QStringLiteral(
+				"terminal name as the symbol prints it (e.g. L1, 13, A1); refused if two terminals share it");
+
+	QJsonObject properties;
+	properties[QStringLiteral("element")] = element;
+	properties[QStringLiteral("terminal")] = index;
+	properties[QStringLiteral("terminal_name")] = name;
+
+	QJsonObject extra;
+	extra[QStringLiteral("properties")] = properties;
+	extra[QStringLiteral("required")] = QJsonArray{QStringLiteral("element")};
+	return extra;
+}
+
+FieldSpec projectField()
+{
+	return {"project", "integer",
+		"index from list_projects; default: the project the user is looking at"};
+}
+
+FieldSpec folioField()
+{
+	return {"folio", "integer",
+		"0-based folio index within the project; default: the folio the user is looking at"};
+}
+
+	//The title block and grid, shared by add_folio and set_folio.
+QList<FieldSpec> titleBlockFields()
+{
+	return {
+		{"title", "string", "folio title"},
+		{"folio_label", "string", "the folio's own label in the title block, e.g. \"1/3\" or a name; QET's %id/%total formulas also work"},
+		{"author", "string", "author"},
+		{"plant", "string", "installation designation (the = part of a reference designation)"},
+		{"locmach", "string", "location designation (the + part)"},
+		{"indexrev", "string", "revision index"},
+		{"filename", "string", "file name shown in the title block"},
+		{"date", "string", "ISO date YYYY-MM-DD, or \"now\""},
+		{"rows", "integer", "number of grid rows (A, B, C…)"},
+		{"columns", "integer", "number of grid columns (0, 1, 2…)"},
+		{"rows_height", "number", "row height in scene units"},
+		{"columns_width", "number", "column width in scene units"},
+	};
+}
+
+	//The wire properties shared by add_conductor and set_conductor.
+QList<FieldSpec> conductorPropertyFields()
+{
+	return {
+		{"text", "string", "the wire number / label; applies to the whole potential, not one segment"},
+		{"show_text", "boolean", "draw the wire text on the folio (a numbered wire whose text is hidden looks unnumbered)"},
+		{"function", "string", "conductor function"},
+		{"tension_protocol", "string", "voltage or protocol, e.g. 24VDC, Modbus"},
+		{"wire_color", "string", "wire colour"},
+		{"wire_section", "string", "cross-section, e.g. 1.5 mm²"},
+		{"bus", "string", "bus name"},
+		{"cable", "string", "cable name the wire runs in"},
+	};
+}
+
+QList<FieldSpec> joined(QList<FieldSpec> left, const QList<FieldSpec> &right)
+{
+	left.append(right);
+	return left;
+}
+
+}
+
+/**
+	@brief AiCommands::toolSpecs
+	@return the command set as MCP tools, one entry per action: name,
+	description and a JSON Schema for the fields. McpServer serves this as
+	tools/list and the capabilities action returns it verbatim, so a client
+	asks the running instance what it understands instead of guessing.
+*/
+QJsonArray AiCommands::toolSpecs()
+{
+	QJsonArray tools;
+
+	tools << toolSpec("capabilities",
+		"List every action this instance understands, with its schema. Same "
+		"content as the MCP tools/list.",
+		{});
+
+	tools << toolSpec("batch",
+		"Run many commands in one call, in order. Each entry is a command object "
+		"({\"action\": …, …fields}); the reply carries one {ok, result|error} per "
+		"command. Stops at the first failure unless keep_going is true. Use this "
+		"for anything beyond a few commands — a real drawing is hundreds. A batch "
+		"cannot nest.",
+		{{"commands", "array", "the commands to run", true, arrayOfObjects()},
+		 {"keep_going", "boolean", "continue past a failing command (default false)"}});
+
+	tools << toolSpec("list_projects",
+		"The projects open in the editor, with the index the other tools take as "
+		"\"project\", the file path, title and folio count. Start here.",
+		{});
+
+	tools << toolSpec("new_project",
+		"Create a new, empty project in the running editor (one folio). Returns "
+		"its index. Give it a path now or with save_project later.",
+		{{"path", "string", "where the .qet will be saved"},
+		 {"title", "string", "project title"}});
+
+	tools << toolSpec("open_project",
+		"Open an existing .qet file in the editor. Returns the project index.",
+		{{"path", "string", "absolute path of the .qet", true}});
+
+	tools << toolSpec("save_project",
+		"Write a project to disk. Fails if it has no file path yet and none is given.",
+		{projectField(),
+		 {"path", "string", "save under this path (sets the project's file path)"}});
+
+	tools << toolSpec("add_folio",
+		"Append or insert a folio (a sheet) and set its title block and grid in "
+		"the same call. Returns the folio with its index and grid geometry.",
+		joined(QList<FieldSpec>{projectField(),
+		 {"index", "integer", "insert position; default: append at the end"}},
+		 titleBlockFields()));
+
+	tools << toolSpec("set_folio",
+		"Edit a folio's title block fields and grid. Absent fields are left alone.",
+		joined(QList<FieldSpec>{projectField(), folioField()}, titleBlockFields()));
+
+	tools << toolSpec("list_folios",
+		"Every folio of a project with title block, grid (rows, columns, sizes) "
+		"and element/conductor counts.",
+		{projectField()});
+
+	tools << toolSpec("add_element",
+		"Place a symbol on a folio. The path names an element in a collection: "
+		"common://… for the stock library (browse it in the Collections panel; "
+		"e.g. common://10_electric/20_manufacturers_articles/…), custom://… for "
+		"the user's own, or an absolute .elmt path inside a collection dir. "
+		"Coordinates are scene units at the element origin and snap to the grid "
+		"unless snap is false. Returns the element with uuid, bounding_rect, "
+		"terminals and texts. Prefer info.formula over label for tags that must "
+		"follow the element when the user drags it (e.g. \"Q%c%l\").",
+		{projectField(), folioField(),
+		 {"path", "string", "element location: common://…, custom://… or an absolute .elmt path", true},
+		 {"x", "number", "scene x of the element origin", true},
+		 {"y", "number", "scene y of the element origin", true},
+		 {"rotation", "number", "degrees, multiples of 90"},
+		 {"label", "string", "literal label (does not follow the element; prefer info.formula)"},
+		 {"info", "object", "element information: label, formula, designation, manufacturer, manufacturer_reference, description, comment, supplier, quantity, unity, function, location, plant… formula accepts %F %f %c %l %id %prefix", false, stringMap()},
+		 {"snap", "boolean", "snap the position to the folio grid (default true)"}});
+
+	tools << toolSpec("move_element",
+		"Move and/or rotate a placed symbol. Only the fields given change.",
+		{projectField(),
+		 {"uuid", "string", "element uuid from list_elements", true},
+		 {"x", "number", "new scene x"},
+		 {"y", "number", "new scene y"},
+		 {"rotation", "number", "degrees"},
+		 {"snap", "boolean", "snap to the grid (default true)"}});
+
+	tools << toolSpec("set_element_info",
+		"Set element information: designation, manufacturer, manufacturer_reference, "
+		"label, formula, description, comment, supplier, quantity, unity, function, "
+		"location, plant… These feed the bill of materials. info.formula wins over "
+		"info.label and accepts %F %f %c %l %id %prefix — a formula re-derives "
+		"itself when the user drags the element, a literal label does not.",
+		{projectField(),
+		 {"uuid", "string", "element uuid from list_elements", true},
+		 {"info", "object", "the information keys to set (others are kept)", true, stringMap()}});
+
+	tools << toolSpec("link_elements",
+		"Link a folio report arrow to its opposite number on another sheet "
+		"(a \"next\" arrow to a \"coming\" arrow), or a master element to a slave "
+		"(a coil to its contacts). This is what puts the cross reference (e.g. "
+		"3-D10) on the symbol. Link report pairs BEFORE drawing any conductor to "
+		"them, or the editor may open a modal dialog that blocks the channel.",
+		{projectField(),
+		 {"uuid", "string", "one element of the pair", true},
+		 {"to_uuid", "string", "the other element", true}});
+
+	tools << toolSpec("move_element_text",
+		"Move one of an element's texts (default: its label). Some symbols park "
+		"the label on top of their own body; list_elements reports every text's "
+		"x/y/width/height so the collision can be found by rectangle, not by eye.",
+		{projectField(),
+		 {"uuid", "string", "element uuid", true},
+		 {"info_name", "string", "which text: label (default), designation, comment…"},
+		 {"x", "number", "absolute x relative to the element"},
+		 {"y", "number", "absolute y relative to the element"},
+		 {"dx", "number", "shift x by this much"},
+		 {"dy", "number", "shift y by this much"}});
+
+	tools << toolSpec("list_elements",
+		"The placed symbols of a project or one folio: uuid, name, label, "
+		"position (scene x/y and the folio cell like D10), rotation, "
+		"bounding_rect (the footprint wires must not cross), info, each text with "
+		"its box, and each terminal with its docking point and conductor count.",
+		{projectField(), folioField()});
+
+	tools << toolSpec("add_text",
+		"Place an independent text item on a folio (notes, headings — not "
+		"element labels or wire numbers, which have their own tools).",
+		{projectField(), folioField(),
+		 {"text", "string", "the text", true},
+		 {"x", "number", "scene x", true},
+		 {"y", "number", "scene y", true}});
+
+	tools << toolSpec("add_conductor",
+		"Draw a wire between two terminals on the same folio, exactly as drawing "
+		"it by hand would: it joins an existing potential's number and properties "
+		"when it touches one, otherwise it is numbered by the folio's rule. "
+		"Explicit fields override either. Wires must not run over components: "
+		"check the resulting path against the elements' bounding_rects.",
+		joined(QList<FieldSpec>{projectField(),
+		 {"from", "object", "one end: {element, terminal | terminal_name}", true, terminalEnd()},
+		 {"to", "object", "the other end", true, terminalEnd()}},
+		 conductorPropertyFields()));
+
+	tools << toolSpec("list_conductors",
+		"The wires of a project or one folio: id, text (wire number), properties, "
+		"both ends resolved to element uuid/label/terminal, the text item's box "
+		"and the route as a polyline (path) in scene coordinates.",
+		{projectField(), folioField()});
+
+	tools << toolSpec("set_conductor",
+		"Label or edit one wire. text and show_text propagate to the whole "
+		"potential. text_x/text_y move the number off the conductor midpoint, "
+		"where wires sharing a path stack their texts on top of each other — "
+		"list_conductors reports each text's position and size so the overlap "
+		"is found by intersecting rectangles.",
+		joined(QList<FieldSpec>{projectField(),
+		 {"id", "string", "conductor id from list_conductors", true},
+		 {"text_x", "number", "scene x for the wire text"},
+		 {"text_y", "number", "scene y for the wire text"},
+		 {"formula", "string", "numbering formula for this wire"}},
+		 conductorPropertyFields()));
+
+	tools << toolSpec("autonum_conductors",
+		"Number every wire of a project or folio, once per potential. Uses the "
+		"folio's autonumbering rule; with a prefix, numbers sequentially "
+		"(prefix1, prefix2…) instead, so no rule has to be configured first. "
+		"Shows the texts unless show_text is false.",
+		{projectField(), folioField(),
+		 {"prefix", "string", "sequential numbering with this prefix (may be empty string for plain numbers)"},
+		 {"start", "integer", "first number for sequential numbering (default 1)"},
+		 {"show_text", "boolean", "make the wire texts visible (default true)"}});
+
+	tools << toolSpec("add_table",
+		"Add a live, database-backed table to a folio: a nomenclature (bill of "
+		"materials), a folio summary, or a wire list. paginate spills the overflow "
+		"onto new continuation folios; adjust_to_folio fills the folio and moves "
+		"the table to its origin, so give each table its own folio. fit_columns "
+		"(default true) widens columns until no header or cell is clipped.",
+		{projectField(), folioField(),
+		 {"kind", "string", "which table (default nomenclature)", false,
+		  enumOf({"nomenclature", "summary", "wirelist"})},
+		 {"x", "number", "scene x of the table (default 50)"},
+		 {"y", "number", "scene y of the table (default 50)"},
+		 {"name", "string", "table name"},
+		 {"query", "string", "custom single SELECT over the project database instead of the kind's default"},
+		 {"adjust_to_folio", "boolean", "fill the folio (default false)"},
+		 {"paginate", "boolean", "continue on new folios when the rows do not fit (default false)"},
+		 {"fit_columns", "boolean", "widen columns until nothing clips (default true)"}});
+
+	tools << toolSpec("render_folio",
+		"A PNG of a folio as it currently looks — your eyes on what the user drew. "
+		"Without a path the image is returned inline; with one it is written "
+		"there. Use scale (e.g. 2) when small text must be legible.",
+		{projectField(), folioField(),
+		 {"path", "string", "write the PNG here instead of returning it inline"},
+		 {"scale", "number", "multiply the folio's natural pixel size (default 1)"},
+		 {"width", "integer", "exact width in pixels (aspect ratio kept)"},
+		 {"height", "integer", "exact height in pixels (aspect ratio kept)"}});
+
+	tools << toolSpec("screenshot",
+		"A PNG of the editor window as the user sees it — panels, tabs, "
+		"selection, docks — for diagnosing GUI state. render_folio gives the clean "
+		"drawing; this shows the application. Separate dialogs are not included.",
+		{{"path", "string", "write the PNG here instead of returning it inline"}});
+
+	tools << toolSpec("update_database",
+		"Rebuild the project database from the live folios. query and add_table "
+		"do this themselves; call it only when you need a fresh snapshot for "
+		"something else.",
+		{projectField()});
+
+	tools << toolSpec("query",
+		"Run a single SELECT over the project database and get rows back. Views: "
+		"element_nomenclature_view (label, designation, manufacturer, "
+		"manufacturer_reference, position, folio…), project_summary_view (title, "
+		"author, folio, date, pos), conductor_wirelist_view (wire, from_label, "
+		"from_terminal, from_position, to_label, to_terminal, to_position, "
+		"wire_section, wire_color, folio). Read-only: edits go through the other tools.",
+		{projectField(),
+		 {"sql", "string", "one SELECT statement", true},
+		 {"refresh", "boolean", "rebuild the database from the live folios first (default true)"}});
+
+	return tools;
+}
+
 /**
 	@brief AiCommands::documentation
-	@return the command set as a JSON array, so a client can ask the running
-	instance what it understands instead of guessing.
+	@return toolSpecs() as indented JSON text
 */
 QString AiCommands::documentation()
 {
-	return QStringLiteral(R"([
-{"action":"capabilities","doc":"list the supported actions"},
-{"action":"batch","fields":"commands (array), keep_going?","doc":"run many commands in one call — each command otherwise costs a process launch on the sending side, which dominates the time for a real drawing"},
-{"action":"list_projects","doc":"open projects and their index"},
-{"action":"new_project","fields":"path?, title?","doc":"create a project in the running editor"},
-{"action":"open_project","fields":"path","doc":"open an existing .qet"},
-{"action":"save_project","fields":"project?, path?","doc":"write the project to disk"},
-{"action":"add_folio","fields":"project?, index?, title?, folio_label?, author?, plant?, locmach?, indexrev?, date?, rows?, columns?, rows_height?, columns_width?","doc":"append or insert a folio"},
-{"action":"set_folio","fields":"folio?, same fields as add_folio","doc":"edit a folio's title block and grid"},
-{"action":"list_folios","fields":"project?","doc":"folios with their grid and item counts"},
-{"action":"add_element","fields":"path, x, y, rotation?, folio?, label?, info?, snap?","doc":"place a symbol; path is common://…, custom://… or an absolute .elmt"},
-{"action":"move_element","fields":"uuid, x?, y?, rotation?, snap?","doc":"move or rotate a placed symbol"},
-{"action":"set_element_info","fields":"uuid, info","doc":"set designation, manufacturer, label… ; info.formula wins over info.label and accepts %F %f %c %l %id %prefix — a formula re-derives itself when the user drags the element, a literal label does not"},
-{"action":"link_elements","fields":"uuid, to_uuid","doc":"link a folio report to its opposite number, or a master to a slave — this is what makes a wire continued on another sheet carry a cross reference"},
-{"action":"move_element_text","fields":"uuid, info_name? (default label), x?, y?, dx?, dy?","doc":"move one of an element's texts; some symbols park the label on top of their own body"},
-{"action":"list_elements","fields":"project?, folio?","doc":"placed symbols with uuid, folio cell, info, terminals and the position and size of each text"},
-{"action":"add_text","fields":"text, x, y, folio?","doc":"place an independent text item"},
-{"action":"add_conductor","fields":"from {element, terminal|terminal_name}, to {…}, text?, wire_color?, wire_section?, function?, bus?, cable?, tension_protocol?, show_text?","doc":"draw a wire between two terminals, exactly as drawing it by hand would — it inherits an existing potential's number and properties"},
-{"action":"list_conductors","fields":"project?, folio?","doc":"wires with both ends resolved to element and terminal"},
-{"action":"set_conductor","fields":"id, text?, show_text?, text_x?, text_y?, formula?, function?, wire_color?, wire_section?, bus?, cable?, tension_protocol?","doc":"label one wire; text and show_text propagate to the whole potential. text_x/text_y move the number off the conductor midpoint, which is where wires sharing a path stack their texts — list_conductors reports each text's position and size so collisions can be found without looking at a rendering"},
-{"action":"autonum_conductors","fields":"project?, folio?, prefix?, start?, show_text?","doc":"number wires once per potential; uses the folio's autonumbering rule, or plain sequential numbering when a prefix is given; shows the text unless show_text is false"},
-{"action":"add_table","fields":"kind (nomenclature|summary|wirelist), folio?, x?, y?, name?, query?, adjust_to_folio?, paginate?, fit_columns?","doc":"add a database-backed table to a folio; paginate spills the overflow onto continuation folios; fit_columns defaults to true and widens the table until no header or cell is clipped"},
-{"action":"render_folio","fields":"path, folio?, scale?, width?, height?","doc":"write a png of a folio as it currently looks — the AI's eyes on what the user drew"},
-{"action":"update_database","fields":"project?","doc":"rebuild the project database from the live folios"},
-{"action":"query","fields":"sql, project?, refresh?","doc":"single SELECT over the project database; views: element_nomenclature_view, project_summary_view, conductor_wirelist_view"}
-])");
+	return QString::fromUtf8(QJsonDocument(toolSpecs()).toJson(QJsonDocument::Indented));
 }

@@ -26,7 +26,9 @@ QETArguments::QETArguments(QObject *parent) :
 	QObject(parent),
 	print_help_(false),
 	print_license_(false),
-	print_version_(false)
+	print_version_(false),
+	mcp_port_(-1),
+	no_mcp_(false)
 {
 }
 
@@ -39,7 +41,9 @@ QETArguments::QETArguments(const QList<QString> &args, QObject *parent) :
 	QObject(parent),
 	print_help_(false),
 	print_license_(false),
-	print_version_(false)
+	print_version_(false),
+	mcp_port_(-1),
+	no_mcp_(false)
 {
 	parseArguments(args);
 }
@@ -69,7 +73,9 @@ common_tbt_dir_(qet_arguments.common_tbt_dir_),
 #endif
 	print_help_(qet_arguments.print_help_),
 	print_license_(qet_arguments.print_license_),
-	print_version_(qet_arguments.print_version_)
+	print_version_(qet_arguments.print_version_),
+	mcp_port_(qet_arguments.mcp_port_),
+	no_mcp_(qet_arguments.no_mcp_)
 {
 }
 
@@ -98,6 +104,8 @@ QETArguments &QETArguments::operator=(const QETArguments &qet_arguments) {
 	print_help_      = qet_arguments.print_help_;
 	print_license_   = qet_arguments.print_license_;
 	print_version_   = qet_arguments.print_version_;
+	mcp_port_        = qet_arguments.mcp_port_;
+	no_mcp_          = qet_arguments.no_mcp_;
 	return(*this);
 }
 
@@ -197,6 +205,8 @@ void QETArguments::clear()
 #ifdef QET_ALLOW_OVERRIDE_DD_OPTION
 	data_dir_.clear();
 #endif
+	mcp_port_ = -1;
+	no_mcp_ = false;
 }
 
 /**
@@ -251,6 +261,8 @@ void QETArguments::handleFileArgument(const QString &file) {
 	  * --version
 	  * -v
 	  * --license
+	  * --mcp-port=
+	  * --no-mcp
 */
 void QETArguments::handleOptionArgument(const QString &option) {
 	if (option == QString("--help")) {
@@ -265,8 +277,27 @@ void QETArguments::handleOptionArgument(const QString &option) {
 		print_license_ = true;
 		options_ << option;
 		return;
+	} else if (option == QString("--no-mcp")) {
+		no_mcp_ = true;
+		options_ << option;
+		return;
 	}
-	
+
+		//--mcp-port=N: serve the AI control channel on this port for this
+		//launch (0 disables it), whatever the saved setting says.
+	const QString mcp_port_arg("--mcp-port=");
+	if (option.startsWith(mcp_port_arg)) {
+		bool ok = false;
+		const int port = option.mid(mcp_port_arg.length()).toInt(&ok);
+		if (ok && port >= 0 && port <= 65535) {
+			mcp_port_ = port;
+			options_ << option;
+		} else {
+			unknown_options_ << option;
+		}
+		return;
+	}
+
 #ifdef QET_ALLOW_OVERRIDE_CED_OPTION
 	QString ced_arg("--common-elements-dir=");
 	if (option.startsWith(ced_arg)) {
@@ -298,6 +329,31 @@ void QETArguments::handleOptionArgument(const QString &option) {
 	
 	// a ce stade, l'option est inconnue
 	unknown_options_ << option;
+}
+
+/**
+	@return true if --mcp-port= was given
+*/
+bool QETArguments::mcpPortSpecified() const
+{
+	return(mcp_port_ >= 0);
+}
+
+/**
+	@return the port given with --mcp-port=, 0 meaning "do not serve";
+	-1 when the option was not given
+*/
+int QETArguments::mcpPort() const
+{
+	return(mcp_port_);
+}
+
+/**
+	@return true if --no-mcp was given
+*/
+bool QETArguments::mcpDisabled() const
+{
+	return(no_mcp_);
 }
 
 #ifdef QET_ALLOW_OVERRIDE_CED_OPTION

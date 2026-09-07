@@ -78,9 +78,12 @@ add_executable(
     ${PROJECT_NAME}
     tst_My_test.cpp
     src/borderproperties_test.cpp
+    src/mcpprotocol_test.cpp
     main.cpp
     ${QET_DIR}/sources/borderproperties.cpp
     ${QET_DIR}/sources/borderproperties.h
+    ${QET_DIR}/sources/ai/mcpprotocol.cpp
+    ${QET_DIR}/sources/ai/mcpprotocol.h
     )
 
 if(NOT BUILD_WITH_KF5)

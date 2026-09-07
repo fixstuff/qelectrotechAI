@@ -61,6 +61,9 @@ class QETArguments : public QObject {
 	virtual bool printHelpRequested() const;
 	virtual bool printLicenseRequested() const;
 	virtual bool printVersionRequested() const;
+	virtual bool mcpPortSpecified() const;
+	virtual int mcpPort() const;
+	virtual bool mcpDisabled() const;
 	virtual QList<QString> options() const;
 	virtual QList<QString> unknownOptions() const;
 	
@@ -92,5 +95,7 @@ class QETArguments : public QObject {
 	bool print_help_;
 	bool print_license_;
 	bool print_version_;
+	int mcp_port_;   ///< --mcp-port=N; -1 when not given
+	bool no_mcp_;    ///< --no-mcp
 };
 #endif

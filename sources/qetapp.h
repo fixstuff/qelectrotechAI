@@ -45,6 +45,7 @@ class TitleBlockTemplatesCollection;
 class TitleBlockTemplatesFilesCollection;
 class QETProject;
 class QETTitleBlockTemplateEditor;
+class McpServer;
 class QTextOrientationSpinBoxWidget;
 class RecentFiles;
 
@@ -261,6 +262,17 @@ class QETApp : public QObject
 		void configureQET();
 		void aboutQET();
 		void receiveMessage(int instanceId, QByteArray message);
+			/// Re-read the ai/mcp_* settings and bind the MCP server again.
+		void restartMcpServer();
+
+	public:
+			/// The in-process Model Context Protocol server, or nullptr
+			/// when it was never started.
+		McpServer *mcpServer() const { return m_mcp_server; }
+
+	private:
+		void startMcpServer();
+		McpServer *m_mcp_server = nullptr;
 
 	private:
 		void handleAiCommand(const QString &json);

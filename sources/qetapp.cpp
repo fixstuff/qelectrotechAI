@@ -18,6 +18,7 @@
 #include "qetapp.h"
 
 #include "ai/aicommands.h"
+#include "ai/mcpserver.h"
 #include "configdialog.h"
 #include "ui/configpage/configpages.h"
 #include "diagram.h"
@@ -153,6 +154,10 @@ QETApp::QETApp() :
 					   "splash screen caption"));
 		openFiles(qet_arguments_);
 	}
+
+		//The AI control channel. Started once an editor exists so the first
+		//tool call finds something to act on.
+	startMcpServer();
 
 	buildSystemTrayMenu();
 	if (m_splash_screen) {
@@ -1584,6 +1589,65 @@ void QETApp::handleAiCommand(const QString &json)
 }
 
 /**
+	@brief QETApp::startMcpServer
+	Serve the AI control channel over the Model Context Protocol on
+	127.0.0.1, unless the user turned it off. The saved settings
+	(ai/mcp_enabled, ai/mcp_port) decide; --mcp-port= and --no-mcp override
+	them for one launch. A port that cannot be bound is logged, not fatal —
+	the editor is still an editor without it.
+*/
+void QETApp::startMcpServer()
+{
+	if (qet_arguments_.mcpDisabled())
+	{
+		qInfo() << "MCP server: not started (--no-mcp)";
+		return;
+	}
+
+	QSettings settings;
+	bool enabled = settings.value(QStringLiteral("ai/mcp_enabled"), true).toBool();
+	int port = settings.value(QStringLiteral("ai/mcp_port"),
+				  int(McpServer::default_port)).toInt();
+	if (qet_arguments_.mcpPortSpecified())
+	{
+		port = qet_arguments_.mcpPort();
+		enabled = port > 0;
+	}
+	if (!enabled || port <= 0 || port > 65535)
+	{
+		qInfo() << "MCP server: not started (disabled in settings)";
+		return;
+	}
+
+	if (!m_mcp_server) {
+		m_mcp_server = new McpServer(this);
+	}
+	QString error;
+	if (!m_mcp_server->listen(quint16(port), error))
+	{
+		qWarning() << "MCP server: cannot listen on 127.0.0.1 port" << port
+			   << "-" << error
+			   << "(is another QElectroTech serving it? change ai/mcp_port"
+			      " in Settings > AI control)";
+		return;
+	}
+	qInfo() << "MCP server: listening at" << m_mcp_server->url()
+		<< "- register with:" << McpServer::claudeRegistrationCommand(quint16(port));
+}
+
+/**
+	@brief QETApp::restartMcpServer
+	Apply a changed ai/mcp_* setting without a relaunch.
+*/
+void QETApp::restartMcpServer()
+{
+	if (m_mcp_server) {
+		m_mcp_server->close();
+	}
+	startMcpServer();
+}
+
+/**
 	@param T a class inheriting QMainWindow
 	@return the list of windows of type T
 */
@@ -2651,6 +2715,8 @@ void QETApp::printHelp()
 #ifdef QET_ALLOW_OVERRIDE_DD_OPTION
 		+ tr("  --data-dir=DIR                Define data directory\n")
 #endif
+		+ tr("  --mcp-port=PORT               Serve the AI control channel (MCP) on 127.0.0.1:PORT for this launch (default 8390, 0 disables)\n"
+		     "  --no-mcp                      Do not serve the AI control channel for this launch\n")
 	);
 	std::cout << qPrintable(help) << std::endl;
 }

@@ -18,6 +18,7 @@
 #ifndef AICOMMANDS_H
 #define AICOMMANDS_H
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
 
@@ -29,9 +30,11 @@ class Terminal;
 
 /**
 	@brief The AiCommands class
-	Applies the JSON commands that arrive on the AI control channel
-	(--ai-cmd, forwarded to the running instance over the SingleApplication
-	IPC) to the documents that instance has open.
+	Applies the JSON commands that arrive on the AI control channel to the
+	documents this instance has open. Two transports feed it: the MCP server
+	(McpServer, http://127.0.0.1:8390/mcp — every action is a tool there,
+	described by toolSpecs()) and the older --ai-cmd path, forwarded to the
+	running instance over the SingleApplication IPC.
 
 	The command set is built around one workflow: the AI does project and
 	folio setup and drops the symbols on the page, the user moves them and
@@ -56,6 +59,10 @@ class AiCommands
 				    QJsonObject &result,
 				    QString &error);
 
+			/// Every action as an MCP tool: name, description and a JSON
+			/// Schema for its fields. The one table both transports read.
+		static QJsonArray toolSpecs();
+			/// toolSpecs() as indented JSON text.
 		static QString documentation();
 
 	private:

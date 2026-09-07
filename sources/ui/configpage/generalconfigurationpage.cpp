@@ -22,6 +22,7 @@
 #include "ui_generalconfigurationpage.h"
 #include "../../utils/qetsettings.h"
 #include "../../qetmessagebox.h"
+#include "../../ai/mcpserver.h"
 #include <QFileDialog>
 #include <QFontDialog>
 #include <QSettings>
@@ -87,6 +88,19 @@ GeneralConfigurationPage::GeneralConfigurationPage(QWidget *parent) :
 	ui->m_use_folio_label->setChecked(settings.value("genericpanel/folio", true).toBool());
 	ui->m_border_0->setChecked(settings.value("border-columns_0", false).toBool());
 	ui->m_autosave_sb->setValue(settings.value("diagrameditor/autosave-interval", 0).toInt());
+
+		//AI control (MCP server)
+	ui->m_mcp_enabled_cb->setChecked(settings.value("ai/mcp_enabled", true).toBool());
+	ui->m_mcp_port_sb->setValue(settings.value("ai/mcp_port", int(McpServer::default_port)).toInt());
+	McpServer *mcp = QETApp::instance()->mcpServer();
+	if (mcp && mcp->isListening()) {
+		ui->m_mcp_status_label->setText(tr("Status: serving at %1").arg(mcp->url()));
+	} else {
+		ui->m_mcp_status_label->setText(tr("Status: not serving (turned off, --no-mcp, or the port is in use — see the log)"));
+	}
+	ui->m_mcp_register_label->setText(
+				tr("To connect Claude Code, run this once in a terminal:\n%1")
+				.arg(McpServer::claudeRegistrationCommand(ui->m_mcp_port_sb->value())));
 	
 	QString fontInfos = settings.value("diagramitemfont", "Liberation Sans").toString() + " " +
 			settings.value("diagramitemsize", "9").toString() + " (" +
@@ -239,6 +253,16 @@ void GeneralConfigurationPage::applyConf()
 	settings.setValue("diagrameditor/highlight-integrated-elements", ui->m_highlight_integrated_elements->isChecked());
 	settings.setValue("diagrameditor/zoom-out-beyond-of-folio", ui->m_zoom_out_beyond_folio->isChecked());
 	settings.setValue("diagrameditor/autosave-interval", ui->m_autosave_sb->value());
+
+		//AI CONTROL (MCP server) — applied at once, no relaunch needed
+	const bool mcp_was_enabled = settings.value("ai/mcp_enabled", true).toBool();
+	const int mcp_old_port = settings.value("ai/mcp_port", int(McpServer::default_port)).toInt();
+	settings.setValue("ai/mcp_enabled", ui->m_mcp_enabled_cb->isChecked());
+	settings.setValue("ai/mcp_port", ui->m_mcp_port_sb->value());
+	if (mcp_was_enabled != ui->m_mcp_enabled_cb->isChecked()
+			|| mcp_old_port != ui->m_mcp_port_sb->value()) {
+		QETApp::instance()->restartMcpServer();
+	}
 
 	settings.setValue("diagrameditor/grid_display_startup", ui->grid_startup_cb->isChecked());
 	settings.setValue("diagrameditor/guides_display_startup", ui->guides_startup_cb->isChecked());

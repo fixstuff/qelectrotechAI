@@ -108,6 +108,10 @@ set(QET_RES_FILES
 set(QET_SRC_FILES
   ${QET_DIR}/sources/ai/aicommands.cpp
   ${QET_DIR}/sources/ai/aicommands.h
+  ${QET_DIR}/sources/ai/mcpprotocol.cpp
+  ${QET_DIR}/sources/ai/mcpprotocol.h
+  ${QET_DIR}/sources/ai/mcpserver.cpp
+  ${QET_DIR}/sources/ai/mcpserver.h
   ${QET_DIR}/sources/cli_export.cpp
   ${QET_DIR}/sources/cli_export.h
   ${QET_DIR}/sources/pdf_links.cpp

@@ -13,6 +13,22 @@ This means that there are no embedded simulating or calculating functionalities 
 
 The main goal of the developers is to provide a libre, easy to use and effective software for **schematics drawing purposes**.
 
+### AI control (this fork)
+
+This fork adds an AI control channel: the running application serves a
+[Model Context Protocol](https://modelcontextprotocol.io) endpoint on
+`http://127.0.0.1:8390/mcp`, so an AI assistant on the same machine can
+place symbols, draw and number wires, label elements, add nomenclature and
+wire-list tables, and look at the folios it is working on. Register it with
+Claude Code once:
+
+```
+claude mcp add --transport http --scope user qelectrotech http://127.0.0.1:8390/mcp
+```
+
+Settings → General → AI control turns it off or moves the port. Details in
+[docs/MCP.md](docs/MCP.md).
+
 ### Version
 
 The current stable version is 0.100 and was released on 2026.01.25.
