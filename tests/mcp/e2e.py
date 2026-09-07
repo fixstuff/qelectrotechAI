@@ -143,12 +143,23 @@ def main():
     report(isinstance(element, dict) and "bounding_rect" in element and "terminals" in element,
            "add_element reports footprint and terminals")
 
+    # Regression: label and info given together — the label used to be dropped
+    # because a short-circuit || skipped reading it once info was non-empty.
+    is_error, labelled, _ = call("add_element", {
+        "project": project, "folio": folio_index, "path": element_path, "x": 500, "y": 200,
+        "label": "M1", "info": {"designation": "labelled device"},
+    })
+    report(not is_error and labelled.get("label") == "M1"
+           and labelled.get("info", {}).get("designation") == "labelled device",
+           "add_element keeps label when info is also given",
+           f"label={labelled.get('label')!r}" if isinstance(labelled, dict) else str(labelled))
+
     is_error, text, _ = call("add_text", {"project": project, "folio": folio_index,
                                           "text": "placed over MCP", "x": 400, "y": 100})
     report(not is_error and text.get("item_type") == "text", "add_text", str(text))
 
     is_error, elements, _ = call("list_elements", {"project": project, "folio": folio_index})
-    report(not is_error and len(elements.get("elements", [])) == 1, "list_elements sees the symbol",
+    report(not is_error and len(elements.get("elements", [])) == 2, "list_elements sees both symbols",
            f"{len(elements.get('elements', []))} element(s)")
 
     is_error, render, content = call("render_folio", {"project": project, "folio": folio_index, "scale": 0.5})

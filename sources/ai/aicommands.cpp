@@ -435,13 +435,16 @@ bool AiCommands::execute(const QJsonObject &command,
 			//scene, so the folio only ever sees the finished element.
 		const QJsonObject info = command.value(QStringLiteral("info")).toObject();
 		QString label;
-		if (!info.isEmpty() || takeString(command, QStringLiteral("label"), label))
+			//Read the label before testing info: inside an || a non-empty
+			//info would short-circuit the read and silently drop the label.
+		const bool has_label = takeString(command, QStringLiteral("label"), label);
+		if (!info.isEmpty() || has_label)
 		{
 			DiagramContext context = element->elementInformations();
 			for (const QString &key : info.keys()) {
 				context.addValue(key, info.value(key).toVariant());
 			}
-			if (!label.isNull()) {
+			if (has_label) {
 				context.addValue(QStringLiteral("label"), label);
 			}
 			element->setElementInformations(context);
