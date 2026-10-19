@@ -72,6 +72,7 @@
 #include <QJsonDocument>
 #include <QPixmap>
 #include <QSet>
+#include <QSettings>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
@@ -4204,6 +4205,110 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		return true;
 	}
 
+		//Copy symbols - and the wires running between them - to another
+		//sheet (or the same one), the way the editor's copy and paste does:
+		//Diagram::toXml in copy mode, Diagram::fromXml, PasteDiagramCommand,
+		//which gives every pasted symbol a new uuid. One undo step. Like the
+		//editor, a copy drops arrow and coil links. Tags: the editor clears
+		//them on paste by default (diagramcommands/erase-label-on-copy);
+		//labels "keep" turns that setting off for this one paste only.
+	if (action == QStringLiteral("copy_symbols"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		Diagram *source = resolveDiagram(command, error);
+		if (!source) {
+			return false;
+		}
+		const QList<Diagram *> diagrams = project->diagrams();
+		const int to = command.value(QStringLiteral("to_sheet")).toInt(diagrams.indexOf(source));
+		if (to < 0 || to >= diagrams.size())
+		{
+			error = QStringLiteral("to_sheet %1 is outside 0..%2").arg(to).arg(diagrams.size() - 1);
+			return false;
+		}
+		Diagram *target = diagrams.at(to);
+		if (target->isReadOnly())
+		{
+			error = QStringLiteral("sheet %1 is read only").arg(target->title());
+			return false;
+		}
+		QStringList wanted;
+		for (const QJsonValue &v : command.value(QStringLiteral("uuids")).toArray()) {
+			wanted << QUuid(v.toString()).toString();
+		}
+		if (wanted.isEmpty())
+		{
+			error = QStringLiteral("copy_symbols needs uuids (symbols on the source sheet)");
+			return false;
+		}
+		QList<Element *> picked;
+		for (Element *element : source->elements()) {
+			if (wanted.contains(element->uuid().toString())) picked << element;
+		}
+		if (picked.size() != wanted.size())
+		{
+			error = QStringLiteral("%1 of %2 uuids are not symbols on sheet %3")
+					.arg(wanted.size() - picked.size()).arg(wanted.size()).arg(diagrams.indexOf(source));
+			return false;
+		}
+		const QString labels = command.value(QStringLiteral("labels")).toString(QStringLiteral("erase"));
+		if (labels != QLatin1String("erase") && labels != QLatin1String("keep"))
+		{
+			error = QStringLiteral("labels is \"erase\" or \"keep\"");
+			return false;
+		}
+
+			//Serialize exactly these symbols: the selection is what toXml
+			//copies, so it is set for the call and then put back.
+		const QList<QGraphicsItem *> had_selected = source->selectedItems();
+		source->clearSelection();
+		QRectF bounds;
+		for (Element *element : picked)
+		{
+			element->setSelected(true);
+			bounds |= element->sceneBoundingRect();
+		}
+		QDomDocument document = source->toXml(false, true);
+		source->clearSelection();
+		for (QGraphicsItem *item : had_selected) {
+			item->setSelected(true);
+		}
+
+		const QPointF offset(command.value(QStringLiteral("dx")).toDouble(),
+				     command.value(QStringLiteral("dy")).toDouble());
+		DiagramContent content;
+		QDomElement root = document.documentElement();
+		target->fromXml(root, bounds.topLeft() + offset, false, &content);
+		if (!content.count())
+		{
+			error = QStringLiteral("nothing was pasted");
+			return false;
+		}
+
+		QSettings settings;
+		const QString key = QStringLiteral("diagramcommands/erase-label-on-copy");
+		const QVariant erase_was = settings.value(key);
+		if (labels == QLatin1String("keep")) settings.setValue(key, false);
+		target->undoStack().push(new PasteDiagramCommand(target, content));
+		if (labels == QLatin1String("keep"))
+		{
+			if (erase_was.isValid()) settings.setValue(key, erase_was);
+			else settings.remove(key);
+		}
+
+		QJsonArray symbols;
+		for (Element *element : content.m_elements) {
+			symbols << elementToJson(element);
+		}
+		result[QStringLiteral("sheet")] = to;
+		result[QStringLiteral("symbols")] = symbols;
+		result[QStringLiteral("wires")] = int(content.m_conductors_to_move.size());
+		return true;
+	}
+
 		//Copy a sheet so the original stays as it is and the copy is
 		//edited. QETProject::duplicateDiagram is the one copier - the
 		//panel's "Copy and paste" uses it too - and gives every copied
@@ -5217,6 +5322,21 @@ QJsonArray AiCommands::toolSpecs()
 		"Every sheet of a project with title block, grid (rows, columns, sizes) "
 		"and symbol/wire counts.",
 		{projectField()});
+
+	tools << toolSpec("copy_symbols",
+		"Copy symbols, with the wires running between them, to another sheet "
+		"or the same one - the editor's own copy and paste: every copy gets a "
+		"new uuid, one undo step. Placed where the originals are, shifted by "
+		"dx/dy. Like the editor, the copy drops arrow and coil links. labels: "
+		"erase (default, as the editor does: tags, formula, comment, location "
+		"and wire numbers cleared) or keep. Returns the new symbols.",
+		{projectField(),
+		 {"sheet", "integer", "0-based index of the source sheet; default: the sheet the user is looking at"},
+		 {"uuids", "array", "the symbols to copy, on the source sheet", true, arrayOfStrings()},
+		 {"to_sheet", "integer", "0-based index of the target sheet; default: the source sheet"},
+		 {"dx", "number", "shift on the target, scene units (default 0)"},
+		 {"dy", "number", "shift on the target, scene units (default 0)"},
+		 {"labels", "string", "erase (default) or keep"}});
 
 	tools << toolSpec("duplicate_sheet",
 		"Copy a sheet — title block, border, every symbol, wire, text, shape "
