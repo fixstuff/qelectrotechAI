@@ -20,6 +20,7 @@
 #include "../ElementsCollection/elementslocation.h"
 #include "../QPropertyUndoCommand/qpropertyundocommand.h"
 #include "../autoNum/symbolrenumber.h"
+#include "../cli_export.h"
 #include "../autoNum/wirerenumber.h"
 #include "../conductorautonumerotation.h"
 #include "../conductorprofile.h"
@@ -4404,6 +4405,43 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		return true;
 	}
 
+		//Export the OPEN project with the command line's own writers
+		//(CLIExport), so a PDF, BOM or net list reflects what is on screen
+		//without saving first. A PDF can be a subset of sheets and fitted
+		//to an ANSI paper size.
+	if (action == QStringLiteral("export_project"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		QString kind, path, paper;
+		if (!takeString(command, QStringLiteral("kind"), kind) || kind.isEmpty()
+		    || !takeString(command, QStringLiteral("path"), path) || path.isEmpty())
+		{
+			error = QStringLiteral("export_project needs kind and path");
+			return false;
+		}
+		if (!QFileInfo(path).isAbsolute())
+		{
+			error = QStringLiteral("path must be absolute");
+			return false;
+		}
+		takeString(command, QStringLiteral("paper"), paper);
+		QList<int> sheets;
+		for (const QJsonValue &v : command.value(QStringLiteral("sheets")).toArray()) sheets << v.toInt();
+		if (CLIExport::exportProject(*project, kind, path, sheets, paper) != 0)
+		{
+			error = QStringLiteral("export failed (kind %1); the editor's log has the reason").arg(kind);
+			return false;
+		}
+		const QFileInfo written(path);
+		result[QStringLiteral("path")] = path;
+		result[QStringLiteral("kind")] = kind;
+		result[QStringLiteral("bytes")] = written.isFile() ? double(written.size()) : 0.0;
+		return true;
+	}
+
 	if (action == QStringLiteral("screenshot"))
 	{
 		QETDiagramEditor *editor = firstEditor();
@@ -5938,6 +5976,18 @@ QJsonArray AiCommands::toolSpecs()
 		 {"height", "integer", "exact height in pixels (aspect ratio kept)"},
 		 {"grid", "boolean", "draw the grid dots as the editor shows them (default false: the printed look)"},
 		 {"terminals", "boolean", "draw the editor's red/blue terminal marks — every unwired pin stands out (default false: the printed look)"}});
+
+	tools << toolSpec("export_project",
+		"Export the OPEN project - unsaved changes included - with the command "
+		"line's own writers: pdf (vector, clickable cross references), png or "
+		"svg (path is a directory, one file per sheet), bom / cables / wires "
+		"(CSV), nets (JSON), links (CSV). For pdf: sheets picks a subset and "
+		"paper (A..E) fits each sheet, centred, onto landscape ANSI paper.",
+		{projectField(),
+		 {"kind", "string", "pdf | png | svg | bom | cables | wires | nets | links", true},
+		 {"path", "string", "absolute output file (directory for png/svg)", true},
+		 {"sheets", "array", "pdf only: 0-based sheet indexes; default all", false, arrayOfIntegers()},
+		 {"paper", "string", "pdf only: A, B, C, D or E landscape; default each page the sheet's own size"}});
 
 	tools << toolSpec("screenshot",
 		"A PNG of the editor window as the user sees it — panels, tabs, "
