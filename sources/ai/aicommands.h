@@ -64,6 +64,10 @@ class AiCommands
 		static QJsonArray toolSpecs();
 			/// toolSpecs() as indented JSON text.
 		static QString documentation();
+			/// The current name of an action a client may still call by its
+			/// pre-2026-09-07 name (add_folio → add_sheet, list_elements →
+			/// list_symbols…); unchanged when the name is already current.
+		static QString canonicalAction(const QString &action);
 
 	private:
 			//Target resolution
@@ -85,8 +89,9 @@ class AiCommands
 		static QJsonObject folioToJson(Diagram *diagram);
 
 			//Shared helpers
-		static void applyFolioProperties(Diagram *diagram,
-						 const QJsonObject &command);
+		static bool applyFolioProperties(Diagram *diagram,
+						 const QJsonObject &command,
+						 QString &error);
 		static bool isReadOnlyQuery(const QString &query);
 };
 

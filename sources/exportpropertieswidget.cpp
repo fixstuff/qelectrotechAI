@@ -183,10 +183,10 @@ void ExportPropertiesWidget::build()
 	
 	// Choix de la zone du schema a exporter
 	exported_content_choices = new QButtonGroup(groupbox_options);
-	export_border = new QRadioButton(tr("Export the entire folio"), groupbox_options);
+	export_border = new QRadioButton(tr("Export the entire sheet"), groupbox_options);
 	optionshlayout -> addWidget(export_border, 0, 0);
 	exported_content_choices -> addButton(export_border);
-	export_elements = new QRadioButton(tr("Export elements only"), groupbox_options);
+	export_elements = new QRadioButton(tr("Export symbols only"), groupbox_options);
 	optionshlayout -> addWidget(export_elements, 0, 1);
 	exported_content_choices -> addButton(export_elements);
 	
@@ -207,7 +207,7 @@ void ExportPropertiesWidget::build()
 	optionshlayout -> addWidget(draw_terminals, 2, 1);
 	
 	// conserver les couleurs des conducteurs
-	draw_colored_conductors = new QCheckBox(tr("Keep conductors colors"), groupbox_options);
+	draw_colored_conductors = new QCheckBox(tr("Keep wires colors"), groupbox_options);
 	optionshlayout -> addWidget(draw_colored_conductors, 3, 0);
 	
 	// use transparent background for SVG-Export

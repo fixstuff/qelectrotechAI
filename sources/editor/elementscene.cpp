@@ -874,7 +874,7 @@ void ElementScene::slot_editAuthorInformations()
 
 	// adds an explanatory field to the dialogue
 	// ajoute un champ explicatif au dialogue
-	QLabel *information_label = new QLabel(tr("You can use this field to specify the authors of this element, its license, or any other information you may find useful."));
+	QLabel *information_label = new QLabel(tr("You can use this field to specify the authors of this symbol, its license, or any other information you may find useful."));
 	information_label -> setAlignment(Qt::AlignJustify | Qt::AlignVCenter);
 	information_label -> setWordWrap(true);
 	dialog_layout -> addWidget(information_label);
@@ -940,7 +940,7 @@ void ElementScene::slot_editNames()
 	dialog_.setMinimumSize(400, 330);
 	dialog_.setWindowTitle(tr("Edit names", "window title"));
 
-	dialog_.setInformationText(tr("You may enter the element name in several languages."));
+	dialog_.setInformationText(tr("You may enter the symbol name in several languages."));
 
 	NameListWidget *nlw_ = dialog_.namelistWidget();
 	nlw_->setNames(m_element_data.m_names_list);

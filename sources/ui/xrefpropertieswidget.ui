@@ -211,8 +211,8 @@
             <widget class="QLabel" name="label_8">
              <property name="text">
               <string>Create your own text with the help of the following variables :
-%f : the folio number
-%F: the folio label
+%f : the sheet number
+%F: the sheet label
 %l : the line number
 %c : the column number
 %M: Plant

@@ -37,7 +37,7 @@
         </sizepolicy>
        </property>
        <property name="text">
-        <string>Folio Auto Numbering:</string>
+        <string>Sheet Auto Numbering:</string>
        </property>
       </widget>
      </item>
@@ -75,7 +75,7 @@
            </sizepolicy>
           </property>
           <property name="text">
-           <string>C&amp;reate new folios</string>
+           <string>C&amp;reate new sheets</string>
           </property>
          </widget>
         </item>
@@ -88,7 +88,7 @@
            </sizepolicy>
           </property>
           <property name="text">
-           <string>Automatic numbering of selected folios</string>
+           <string>Automatic numbering of selected sheets</string>
           </property>
          </widget>
         </item>
@@ -129,7 +129,7 @@
            </sizepolicy>
           </property>
           <property name="text">
-           <string>New folios</string>
+           <string>New sheets</string>
           </property>
          </widget>
         </item>

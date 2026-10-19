@@ -59,12 +59,12 @@ void ElementDialog::setUpWidget()
 	switch (m_mode)
 	{
 		case OpenElement:
-			title_ = tr("Open an element", "dialog title");
-			label_ = tr("Choose the element you wish to open.", "dialog content");
+			title_ = tr("Open a symbol", "dialog title");
+			label_ = tr("Choose the symbol you wish to open.", "dialog content");
 			break;
 		case SaveElement:
-			title_ = tr("Save an element", "dialog title");
-			label_ = tr("Choose the element you wish to save your definition into.", "dialog content");
+			title_ = tr("Save a symbol", "dialog title");
+			label_ = tr("Choose the symbol you wish to save your definition into.", "dialog content");
 			break;
 		case OpenCategory:
 			title_ = tr("Open a category", "dialog title");
@@ -128,12 +128,12 @@ void ElementDialog::setUpWidget()
 			// only accepts file-name characters (QFileNameEdit). The visible
 			// element name is edited separately in the element properties.
 			m_text_field->setPlaceholderText(
-				tr("Element file name",
+				tr("Symbol file name",
 				   "placeholder: the element's file name, not its display name"));
 			m_text_field->setToolTip(
-				tr("The element's file name: digits, lowercase letters, "
-				   "'-', '_' and '.' only.\nThe element's display name is "
-				   "edited separately in the element properties.",
+				tr("The symbol's file name: digits, lowercase letters, "
+				   "'-', '_' and '.' only.\nThe symbol's display name is "
+				   "edited separately in the symbol properties.",
 				   "tooltip for the element file-name field"));
 		}
 
@@ -233,7 +233,7 @@ void ElementDialog::checkAccept()
 		{
 			QET::QetMessageBox::critical(this,
 										 tr("Wrong selection", "message box title"),
-										 tr("The selection is not an element.", "message box content"));
+										 tr("The selection is not a symbol.", "message box content"));
 			return;
 		}
 	}
@@ -245,8 +245,8 @@ void ElementDialog::checkAccept()
 		{
 			if (loc.exist())
 			{
-				QString msgTitle = (m_mode == SaveTemplate) ? tr("Overwrite the template?", "message box title") : tr("Overwrite the element?", "message box title");
-				QString msgContent = (m_mode == SaveTemplate) ? tr("The template already exists. Do you want to overwrite it?", "message box content") : tr("The element already exists. Do you want to overwrite it?", "message box content");
+				QString msgTitle = (m_mode == SaveTemplate) ? tr("Overwrite the template?", "message box title") : tr("Overwrite the symbol?", "message box title");
+				QString msgContent = (m_mode == SaveTemplate) ? tr("The template already exists. Do you want to overwrite it?", "message box content") : tr("The symbol already exists. Do you want to overwrite it?", "message box content");
 				QMessageBox::StandardButton answer = QET::QetMessageBox::question(this,
 																				  msgTitle,
 																				  msgContent,
@@ -261,7 +261,7 @@ void ElementDialog::checkAccept()
 		{
 			QET::QetMessageBox::critical(this,
 										 tr("Wrong selection", "message box title"),
-										 tr("You must select an element or category with a name for the element.", "message box content"));
+										 tr("You must select a symbol or category with a name for the symbol.", "message box content"));
 			return;
 		}
 	}

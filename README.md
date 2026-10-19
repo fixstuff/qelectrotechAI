@@ -18,9 +18,11 @@ The main goal of the developers is to provide a libre, easy to use and effective
 This fork adds an AI control channel: the running application serves a
 [Model Context Protocol](https://modelcontextprotocol.io) endpoint on
 `http://127.0.0.1:8390/mcp`, so an AI assistant on the same machine can
-place symbols, draw and number wires, label elements, add nomenclature and
-wire-list tables, and look at the folios it is working on. Register it with
-Claude Code once:
+place symbols, draw and number wires, label symbols, add bill-of-materials
+and wire-list tables, and look at the sheets it is working on. The user
+interface uses US drafting vocabulary (sheet, symbol, wire, library, bill
+of materials) in place of QET's French-derived terms. Register the server
+with Claude Code once:
 
 ```
 claude mcp add --transport http --scope user qelectrotech http://127.0.0.1:8390/mcp
@@ -28,6 +30,18 @@ claude mcp add --transport http --scope user qelectrotech http://127.0.0.1:8390/
 
 Settings → General → AI control turns it off or moves the port. Details in
 [docs/MCP.md](docs/MCP.md).
+
+### Automatic wire creation is off by default (this fork)
+
+Upstream starts every project with "Automatic wire creation" on, so moving
+or dropping a single symbol draws a wire between any of its free terminals
+and the nearest opposed free terminal — anywhere along that pin's line
+across the sheet, not within a snap radius. On a drawing where a terminal
+strip faces a block, that silently connects a spare strip position to
+whatever pin shares its y, and the wire it makes carries no number and no
+function. This fork defaults the flag off; the toolbar button (the
+"Automatic wire creation" toggle in the Diagram toolbar) still turns it on
+per project.
 
 ### Version
 

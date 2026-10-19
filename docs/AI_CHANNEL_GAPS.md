@@ -1,0 +1,46 @@
+# AI channel — what it cannot do yet
+
+2026-10-19. Audit of `sources/ai/aicommands.cpp` against the editor, done
+while adding `duplicate_sheet`. Paths are relative to `sources/`. Ranked
+by what the current drawing work actually needs.
+
+## Done in this pass
+
+| What | Where | Proof |
+|---|---|---|
+| `duplicate_sheet` — copy a sheet, insert it (default: right after the source), later sheets move up | `ai/aicommands.cpp` action + tool spec; the copier is `QETProject::duplicateDiagram` (`qetproject.cpp`) | `tests/mcp/duplicate_sheet_check.py`, 14 checks, on a copy of a real 20-sheet project: sheet 4 → new sheet 5, 94 symbols / 120 wires, symbol uuids disjoint and unique project-wide, wires dock only to copies, source unchanged, the copy's arrows print 5-…. The saved file shows all 28 arrow symbols as 14 reciprocal pairs inside the copy (read from the XML by the reviewer; the test itself only checks no arrow is unlinked) |
+| Tables copy correctly | same copier | `tests/mcp/duplicate_sheet_tables_check.py`, 5 checks: copying "Wire List" (a chain head) and "Wire List (2)" (a continuation) leaves table uuids unique, every chain intact, and the continuation copy becomes a table of its own with the head's query. A mutant without the table handling fails 3 of the 5 (2 duplicate uuids, source chain changed, copy still points into the source chain) |
+| The panel's stock "Copy and paste" folio action now uses the same copier | `elementspanelwidget.cpp` `duplicateDiagram()` | Before: the copy kept the source's symbol and table uuids (`Element::fromXml` keeps the `uuid` attribute, `qetgraphicsitem/element.cpp:748`; tables the same) and never re-ran `initLink`, so the copy's arrows were not linked to each other. The copier now ends with `Diagram::refreshContents()`, what the project loader runs: links, label connections, tables, terminal strip items |
+| Inserting a sheet mid-project refreshes every sheet-number text | `QETProject::addNewDiagram` emits `projectDiagramsOrderChanged` when `pos` is not the end | In the test run the cross references on the sheet after the insert went 15-B25 → 16-B25 (test stdout; the check itself is "every one +1"). Before: these texts refresh on that signal or on `diagramRemoved` (`crossrefitem.cpp:123-131`, `dynamicelementtextitem.cpp:952,1018,1378`, `conductor.cpp:1800-1810`); an insert emits neither, and only a tab move emitted the order signal, so `add_sheet` with `index` left them stale. The panel takes the signal as a move of the inserted sheet onto itself; the only visible effect is that the inserted sheet becomes selected in the panel |
+
+Not on the undo stack (same as `add_sheet`/`delete_sheet`). A terminal strip item on a copied sheet is a second drawing of the same project-level strip, as a copy should be.
+
+## Gaps, in the order I would build them
+
+0. **BUG: `set_text` ignores `x`/`y`** (found 2026-10-19): with or without a new `text`, the reply returns the text at its old position and nothing moves. Workaround: `delete_texts` + `add_text`. Code at `ai/aicommands.cpp:1653` (shared with `delete_texts`).
+1. **`move_sheet`** — reorder sheets. Must go through `ProjectView::moveDiagramUp/Down` (`projectview.cpp:480-510`), not `QETProject::diagramOrderChanged`, which moves the list but not the tab. Not undoable in the GUI either.
+2. **`list_symbols` reports links** — which arrow/master each symbol is linked to. Open since 2026-09-12; without it a client must parse the `.qet` to know the topology.
+3. **Wire numbering STYLE SELECTOR + whole-project renumber** (requested 2026-10-19). Design agreed; presets confirmed 2026-10-19 as listed below:
+   - **Selector** in the autonumbering dock and Project properties, presets: project-wide by potential `W0001…` · per sheet `W501…` (sheet + counter, restarts each sheet) · sheet + grid position `5-12.3` (EPLAN-style source reference) · I/O point `W2nn` = input nn, `W3nn` = output nn · custom = any rule from QET's existing rule editor. Presets are expressed as QET numbering rules where they can be (`NumPartEditorW` parts: unit/ten/hundred with digits, string, folio/idfolio, plant, locmach, element line/column — `autoNum/ui/numparteditorw.cpp:62-88`); the I/O-point style needs a terminal-based part that does not exist yet.
+   - **Renumber the whole project** in the chosen style: an old → new preview list first, then applied as ONE undo step; numbered once per potential through the existing `ConductorAutoNumerotation` path (no second numbering mechanism), so a potential that crosses sheets on arrow pairs keeps one number; named potentials (24V, 0V, PE) and wires marked locked keep their names.
+   - **Channel action** `renumber_wires(style, preview)` with the same semantics.
+   - Sheets already numbered W2nn/W3nn (the I/O-point preset) keep that until this exists.
+
+   Underneath it, today's gap: `autonum_wires` numbers once per potential using `ConductorAutoNumerotation` (undoable, `conductorautonumerotation.cpp:97-144`) but cannot renumber already-numbered wires in a chosen order, and cannot pick or define the sheet's numbering rule (`Diagram::setConductorsAutonumName`, `QETProject::setCurrentConductorAutoNum`). A project's own scheme (e.g. W0001… by potential, banks named) can live in its scripts and a numbering file, so the same action should also accept a **supplied map** (potential → number) and apply it deterministically, not invent numbers.
+4. **Component labeling STYLE SELECTOR + whole-project relabel** (requested 2026-10-19) — the same shape as item 3, for device tags, and built on the same preview/apply/undo machinery:
+   - **Selector**, presets (confirmed 2026-10-19, as listed): TYPE + 2-digit machine-wide number `CB05`, `K03`, `SW12` (letters only for parts of one physical package) · per sheet `K501…` (type + sheet + counter) · sheet + grid position `-K5.12` (EPLAN-style) · IEC 81346 with plant/location `=A1+PNL-K03` · custom = any rule from QET's element autonumbering editor.
+   - QET already has the pieces for most of it: element label formulas with `%prefix` (the symbol's type prefix, `Element::getPrefix`, `autoNum/assignvariables.cpp:358,593`), `%f`/`%F` sheet, `%l`/`%c` row/column, plant/location, sequence counters; but a formula is applied when a symbol is PLACED (`Element::setUpFormula`, `element.cpp:1456-1497`) and nothing re-applies one to every symbol already on the drawing.
+   - **Relabel the whole project**: old → new preview list, then ONE undo step (`ChangeElementInformationCommand`), numbering order by sheet then position; a device drawn as several symbols (master/slave, a board split into _L/_R parts, a cable's two ends) gets ONE tag; everything that prints a tag follows (cross references and folio reports already recompute from the link; free texts and notes that quote a tag are listed in the preview for review, not rewritten silently); locked/frozen labels keep theirs.
+   - **Channel action** `relabel_symbols(style, preview)`, and the same "apply a supplied map" mode as wires.
+   - Type prefixes per symbol (`CB`, `K`, `SW`, `V`/`D`?…) need ONE table: today the prefix is per element definition and the type list lives in external scripts. Still open: the type-code table itself (e.g. diode `V` vs `D` — `D` may already be in use for drives).
+
+   **Project-wide rename of one tag** — rename a tag everywhere (symbol info, folio-report texts, free texts) as one undo step. Search & Replace has the undo commands (`SearchAndReplace/searchandreplaceworker.cpp`: `ChangeElementInformationCommand`, `ChangeDiagramTextCommand`) but its worker reads state only its dialog fills; the reusable piece is the static `applyChange()` regex helper. I found no "re-run every label formula" command; `Diagram::refreshContents()` and each text's `updateLabel()` are the building blocks.
+5. **Copy symbols between sheets** — `Diagram::toXml(false, true)` / `fromXml` + `PasteDiagramCommand` (`diagramview.cpp:424-430`) is the undoable path; the uuid remap in `duplicateDiagram` is the part that must be shared.
+6. **Project defaults** — default title block, border and wire properties for new sheets (`QETProject::setDefault*Properties`, `qetproject.h:128-137`), cross-reference display (`setDefaultXRefProperties`), project properties. Clean setters, not undoable.
+7. **Export** — PDF/BOM/nets/cables from the live project. `cli_export.cpp` already does it headless; the channel only has `render_sheet` (PNG).
+8. **Terminal strips** — full model with undo commands (`TerminalStrip/`), nothing in the channel. Only matters if we move off long all-common symbols for jumpers (decided 2026-09-12).
+
+## Not checked
+
+- `updateDiagramsFolioData` calls `addFolioAutoNum` on every refresh for `%autonum` sheet labels (`qetproject.cpp`, inside `updateDiagramsFolioData`); whether that drifts numbering was not run. Our sheets use `%id/%total`, so it does not touch them.
+- A wire formula with only `%f` is not connected to any refresh signal (`conductor.cpp:1796-1811`) — read, not run.

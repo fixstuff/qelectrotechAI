@@ -28,7 +28,7 @@ OpenElmtCommand::OpenElmtCommand(const QDomDocument &document,
 	m_document{document.cloneNode().toDocument()},
 	m_scene{scene}
 {
-	setText(QObject::tr("Open an element"));
+	setText(QObject::tr("Open a symbol"));
 }
 
 OpenElmtCommand::~OpenElmtCommand()

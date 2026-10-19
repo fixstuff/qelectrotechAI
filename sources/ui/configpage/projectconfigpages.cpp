@@ -181,10 +181,10 @@ void ProjectMainConfigPage::initWidgets()
 {
 	title_label_ = new QLabel(tr("Project title:", "label when configuring"));
 	title_value_ = new QLineEdit();
-	title_information_ = new QLabel(tr("This title is made available to all child folios as %projecttitle.", "informative label"));
+	title_information_ = new QLabel(tr("This title is made available to all child sheets as %projecttitle.", "informative label"));
 	project_variables_label_ = new QLabel(
 		tr(
-			"You may define below custom properties that will be made available to all folios of the project (typically to use within title blocks).",
+			"You may define below custom properties that will be made available to all sheets of the project (typically to use within title blocks).",
 			 "informative label"
 		)
 	);
@@ -288,19 +288,19 @@ void ProjectAutoNumConfigPage::initWidgets()
 	
 		//Conductor tab
 	m_saw_conductor = new SelectAutonumW(1);
-	tab_widget->addTab(m_saw_conductor, tr("Conductors"));
+	tab_widget->addTab(m_saw_conductor, tr("Wires"));
 	
 		//Element tab
 	m_saw_element = new SelectAutonumW(0);
-	tab_widget->addTab(m_saw_element, tr("Elements"));
+	tab_widget->addTab(m_saw_element, tr("Symbols"));
 	
 		//Folio Tab
 	m_saw_folio = new SelectAutonumW(2);
-	tab_widget->addTab(m_saw_folio, tr("Folios"));
+	tab_widget->addTab(m_saw_folio, tr("Sheets"));
 	
 		//AutoNumbering Tab
 	m_faw = new FolioAutonumberingW(project());
-	tab_widget->addTab(m_faw, tr("Folio Auto Numbering"));
+	tab_widget->addTab(m_faw, tr("Sheet Auto Numbering"));
 	
 	QHBoxLayout *main_layout = new QHBoxLayout();
 	main_layout->addWidget(tab_widget);

@@ -115,32 +115,32 @@ void NumPartEditorW::setVisibleItems()
 	else if (m_edited_type == 1)
 	{
 		items	<< tr("Digit 1")
-			<< tr("Digit 1 - Folio")
+			<< tr("Digit 1 - Sheet")
 			<< tr("Digit 01")
-			<< tr("Digit 01 - Folio")
+			<< tr("Digit 01 - Sheet")
 			<< tr("Digit 001")
-			<< tr("Digit 001 - Folio")
+			<< tr("Digit 001 - Sheet")
 			<< tr("Text")
-			<< tr("Folio n°")
-			<< tr("Folio")
+			<< tr("Sheet no.")
+			<< tr("Sheet")
 			<< tr("Plant")
 			<< tr("Location");
 	}
 	else
 		items << tr("Digit 1")
-		      << tr("Digit 1 - Folio")
+		      << tr("Digit 1 - Sheet")
 		      << tr("Digit 01")
-		      << tr("Digit 01 - Folio")
+		      << tr("Digit 01 - Sheet")
 		      << tr("Digit 001")
-		      << tr("Digit 001 - Folio")
+		      << tr("Digit 001 - Sheet")
 		      << tr("Text")
-		      << tr("Folio n°")
-		      << tr("Folio")
+		      << tr("Sheet no.")
+		      << tr("Sheet")
 		      << tr("Plant")
 		      << tr("Location")
-		      << tr("Element Line")
-		      << tr("Element Column")
-		      << tr("Element Prefix");
+		      << tr("Symbol Line")
+		      << tr("Symbol Column")
+		      << tr("Symbol Prefix");
 	ui->type_cb->insertItems(0,items);
 }
 
@@ -234,31 +234,31 @@ bool NumPartEditorW::isValid()
 void NumPartEditorW::on_type_cb_activated(int) {
 	if (ui->type_cb->currentText() == tr("Digit 1"))
 		setType(unit);
-	else if (ui->type_cb->currentText() == tr("Digit 1 - Folio"))
+	else if (ui->type_cb->currentText() == tr("Digit 1 - Sheet"))
 		setType(unitfolio);
 	else if (ui->type_cb->currentText() ==  tr("Digit 01"))
 		setType(ten);
-	else if (ui->type_cb->currentText() == tr("Digit 01 - Folio"))
+	else if (ui->type_cb->currentText() == tr("Digit 01 - Sheet"))
 		setType(tenfolio);
 	else if (ui->type_cb->currentText() == tr("Digit 001"))
 		setType(hundred);
-	else if (ui->type_cb->currentText() == tr("Digit 001 - Folio"))
+	else if (ui->type_cb->currentText() == tr("Digit 001 - Sheet"))
 		setType(hundredfolio);
 	else if (ui->type_cb->currentText() == tr("Text"))
 		setType(string);
-	else if (ui->type_cb->currentText() == tr("Folio n°"))
+	else if (ui->type_cb->currentText() == tr("Sheet no."))
 		setType(idfolio);
-	else if (ui->type_cb->currentText() == tr("Folio"))
+	else if (ui->type_cb->currentText() == tr("Sheet"))
 		setType(folio);
 	else if (ui->type_cb->currentText() == tr("Plant"))
 		setType(plant);
 	else if (ui->type_cb->currentText() == tr("Location"))
 		setType(locmach);
-	else if (ui->type_cb->currentText() == tr("Element Line"))
+	else if (ui->type_cb->currentText() == tr("Symbol Line"))
 		setType(elementline);
-	else if (ui->type_cb->currentText() == tr("Element Column"))
+	else if (ui->type_cb->currentText() == tr("Symbol Column"))
 		setType(elementcolumn);
-	else if (ui->type_cb->currentText() == tr("Element Prefix"))
+	else if (ui->type_cb->currentText() == tr("Symbol Prefix"))
 		setType(elementprefix);
 	emit changed();
 }
@@ -375,30 +375,30 @@ void NumPartEditorW::setCurrentIndex(NumPartEditorW::type t) {
 	if (t == unit)
 		i = ui->type_cb->findText(tr("Digit 1"));
 	else if (t == unitfolio)
-		i = ui->type_cb->findText(tr("Digit 1 - Folio"));
+		i = ui->type_cb->findText(tr("Digit 1 - Sheet"));
 	else if (t == ten)
 		i = ui->type_cb->findText(tr("Digit 01"));
 	else if (t == tenfolio)
-		i = ui->type_cb->findText(tr("Digit 01 - Folio"));
+		i = ui->type_cb->findText(tr("Digit 01 - Sheet"));
 	else if (t == hundred)
 		i = ui->type_cb->findText(tr("Digit 001"));
 	else if (t == hundredfolio)
-		i = ui->type_cb->findText(tr("Digit 001 - Folio"));
+		i = ui->type_cb->findText(tr("Digit 001 - Sheet"));
 	else if (t == string)
 		i = ui->type_cb->findText(tr("Text"));
 	else if (t == idfolio)
-		i = ui->type_cb->findText(tr("Folio n°"));
+		i = ui->type_cb->findText(tr("Sheet no."));
 	else if (t == folio)
-		i = ui->type_cb->findText(tr("Folio"));
+		i = ui->type_cb->findText(tr("Sheet"));
 	else if (t == plant)
 		i = ui->type_cb->findText(tr("Plant"));
 	else if (t == locmach)
 		i = ui->type_cb->findText(tr("Location"));
 	else if (t == elementline)
-			i = ui->type_cb->findText(tr("Element Line"));
+			i = ui->type_cb->findText(tr("Symbol Line"));
 	else if (t == elementcolumn)
-		i = ui->type_cb->findText(tr("Element Column"));
+		i = ui->type_cb->findText(tr("Symbol Column"));
 	else if (t == elementprefix)
-		i = ui->type_cb->findText(tr("Element Prefix"));
+		i = ui->type_cb->findText(tr("Symbol Prefix"));
 	ui->type_cb->setCurrentIndex(i);
 }

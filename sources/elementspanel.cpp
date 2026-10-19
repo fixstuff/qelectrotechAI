@@ -214,7 +214,7 @@ QTreeWidgetItem *ElementsPanel::updateTemplatesCollectionItem(
 						      freshly_created);
 	if (tbt_collection && tbt_collection -> parentProject()) {
 		tbtc_qtwi -> setText(0, tr("Embedded title blocks"));
-		tbtc_qtwi -> setStatusTip(0, tr("Double-click to collapse or expand this embedded title blocks collection", "Status tip"));
+		tbtc_qtwi -> setStatusTip(0, tr("Double-click to collapse or expand this embedded title blocks library", "Status tip"));
 	}
 	return(tbtc_qtwi);
 }
@@ -231,7 +231,7 @@ QTreeWidgetItem *ElementsPanel::updateTemplateItem(
 				freshly_created);
 	item -> setStatusTip(
 		0,
-		tr("Drag and drop this title block template onto a folio to apply it.",
+		tr("Drag and drop this title block template onto a sheet to apply it.",
 		   "Status tip displayed when selecting a title block template"
 		)
 	);
@@ -270,24 +270,24 @@ void ElementsPanel::reload()
 	TitleBlockTemplatesCollection *common_tbt_collection = QETApp::commonTitleBlockTemplatesCollection();
 	common_tbt_collection_item_ = addTemplatesCollection(common_tbt_collection, invisibleRootItem());
 	common_tbt_collection_item_ -> setIcon(0, system_icon);
-	common_tbt_collection_item_ -> setStatusTip(0, tr("Double-click to collapse or expand the QElectroTech title blocks collection", "Status tip"));
-	common_tbt_collection_item_ -> setWhatsThis(0, tr("This is the title blocks collection provided along with QElectroTech. Installed as a system component, you normally cannot customize it.", "\"What's this\" tip"));
+	common_tbt_collection_item_ -> setStatusTip(0, tr("Double-click to collapse or expand the QElectroTech title blocks library", "Status tip"));
+	common_tbt_collection_item_ -> setWhatsThis(0, tr("This is the title blocks library provided along with QElectroTech. Installed as a system component, you normally cannot customize it.", "\"What's this\" tip"));
 	if (first_reload_) common_tbt_collection_item_ -> setExpanded(true);
 	
 	// load the company title block templates collection
 	TitleBlockTemplatesCollection *company_tbt_collection = QETApp::companyTitleBlockTemplatesCollection();
 	company_tbt_collection_item_ = addTemplatesCollection(company_tbt_collection, invisibleRootItem());
 	company_tbt_collection_item_ -> setIcon(0, company_icon);
-	company_tbt_collection_item_ -> setStatusTip(0, tr("Double-click to collapse or expand the company title blocks collection", "Status tip"));
-	company_tbt_collection_item_ -> setWhatsThis(0, tr("This is the company title blocks collection -- use it to create, store and edit your own title blocks.", "\"What's this\" tip"));
+	company_tbt_collection_item_ -> setStatusTip(0, tr("Double-click to collapse or expand the company title blocks library", "Status tip"));
+	company_tbt_collection_item_ -> setWhatsThis(0, tr("This is the company title blocks library -- use it to create, store and edit your own title blocks.", "\"What's this\" tip"));
 	if (first_reload_) company_tbt_collection_item_ -> setExpanded(true);
 
 	// load the custom title block templates collection
 	TitleBlockTemplatesCollection *custom_tbt_collection = QETApp::customTitleBlockTemplatesCollection();
 	custom_tbt_collection_item_ = addTemplatesCollection(custom_tbt_collection, invisibleRootItem());
 	custom_tbt_collection_item_ -> setIcon(0, user_icon);
-	custom_tbt_collection_item_ -> setStatusTip(0, tr("Double-click to collapse or expand your own title blocks collection", "Status tip"));
-	custom_tbt_collection_item_ -> setWhatsThis(0, tr("This is your custom title blocks collection -- use it to create, store and edit your own title blocks.", "\"What's this\" tip"));
+	custom_tbt_collection_item_ -> setStatusTip(0, tr("Double-click to collapse or expand your own title blocks library", "Status tip"));
+	custom_tbt_collection_item_ -> setWhatsThis(0, tr("This is your custom title blocks library -- use it to create, store and edit your own title blocks.", "\"What's this\" tip"));
 	if (first_reload_) custom_tbt_collection_item_ -> setExpanded(true);
 	
 	// add projects

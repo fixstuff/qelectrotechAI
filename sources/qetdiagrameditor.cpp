@@ -193,7 +193,7 @@ void QETDiagramEditor::setUpElementsPanel()
 */
 void QETDiagramEditor::setUpElementsCollectionWidget()
 {
-	m_qdw_elmt_collection = new QDockWidget(tr("Collections"), this);
+	m_qdw_elmt_collection = new QDockWidget(tr("Libraries"), this);
 	m_qdw_elmt_collection->setObjectName("elements_collection_widget");
 	m_qdw_elmt_collection->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
 	m_qdw_elmt_collection->setFeatures(
@@ -219,7 +219,7 @@ void QETDiagramEditor::setUpUndoStack()
 
 	undo_view -> setEmptyLabel (tr("No modification"));
 	undo_view -> setStatusTip  (tr("Click an action to get back in the changes you made to your diagram", "Status tip"));
-	undo_view -> setWhatsThis  (tr("This panel lists the various changes applied to the current folio. Clicking a change gets the folio back to its state right after it was applied.", "\"What's this\" tip"));
+	undo_view -> setWhatsThis  (tr("This panel lists the various changes applied to the current sheet. Clicking a change gets the sheet back to its state right after it was applied.", "\"What's this\" tip"));
 
 	qdw_undo  = new QDockWidget(tr("Undo", "dock title"), this);
 	qdw_undo -> setObjectName("diagram_undo");
@@ -270,7 +270,7 @@ void QETDiagramEditor::setUpActions()
 		//Export to another file type (jpeg, dxf etc...)
 	m_export_to_images = new QAction(QET::Icons::DocumentExport,  tr("&Export"), this);
 	m_export_to_images->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_X);
-	m_export_to_images->setStatusTip(tr("Exports the current folio to another format", "status bar tip"));
+	m_export_to_images->setStatusTip(tr("Exports the current sheet to another format", "status bar tip"));
 	connect(m_export_to_images, &QAction::triggered, [this]() {
 		ProjectView *current_project = currentProjectView();
 		if (current_project) {
@@ -281,7 +281,7 @@ void QETDiagramEditor::setUpActions()
 		//Print
 	m_print = new QAction(QET::Icons::DocumentPrint,   tr("Print"),  this);
 	m_print->setShortcut(QKeySequence::Print);
-	m_print->setStatusTip(tr("Prints one or more folio of the current project", "status bar tip"));
+	m_print->setStatusTip(tr("Prints one or more sheet of the current project", "status bar tip"));
 	connect(m_print, &QAction::triggered, [this]() {
 		auto project = currentProject();
 		if (project) {
@@ -291,7 +291,7 @@ void QETDiagramEditor::setUpActions()
 
 		//export to pdf
 	m_export_to_pdf = new QAction(QET::Icons::PDF, tr("Export in pdf"), this);
-	m_export_to_pdf->setStatusTip(tr("Export one or more folios of the current project", "status bar tip"));
+	m_export_to_pdf->setStatusTip(tr("Export one or more sheets of the current project", "status bar tip"));
 	connect(m_export_to_pdf, &QAction::triggered, [this] () {
 		auto project = currentProject();
 		if (project) {
@@ -325,9 +325,9 @@ void QETDiagramEditor::setUpActions()
 	m_copy  -> setShortcut(QKeySequence::Copy);
 	m_paste -> setShortcut(QKeySequence::Paste);
 
-	m_cut   -> setStatusTip(tr("Puts selected elements into the clipboard", "status bar tip"));
-	m_copy  -> setStatusTip(tr("Copies selected elements", "status bar tip"));
-	m_paste -> setStatusTip(tr("Pastes elements from the clipboard into the folio", "status bar tip"));
+	m_cut   -> setStatusTip(tr("Puts selected symbols into the clipboard", "status bar tip"));
+	m_copy  -> setStatusTip(tr("Copies selected symbols", "status bar tip"));
+	m_paste -> setStatusTip(tr("Pastes symbols from the clipboard into the sheet", "status bar tip"));
 
 	connect(m_cut, &QAction::triggered, [this]() {
 		if (currentDiagramView())
@@ -343,17 +343,17 @@ void QETDiagramEditor::setUpActions()
 	});
 
 		//Reset conductor path
-	m_conductor_reset = new QAction(QET::Icons::ConductorSettings,     tr("Reset conductors"),        this);
+	m_conductor_reset = new QAction(QET::Icons::ConductorSettings,     tr("Reset wires"),        this);
 	m_conductor_reset->setShortcut(Qt::CTRL | Qt::Key_K);
-	m_conductor_reset->setStatusTip(tr("Reset the conductors path ignoring the user changes", "status bar tip"));
+	m_conductor_reset->setStatusTip(tr("Reset the wires path ignoring the user changes", "status bar tip"));
 	connect(m_conductor_reset, &QAction::triggered, [this]() {
 		if (DiagramView *dv = currentDiagramView())
 			dv->resetConductors();
 	});
 
 		//AutoConductor
-	m_auto_conductor = new QAction   (QET::Icons::Autoconnect, tr("Automatic conductor creation","Tool tip of auto conductor"), this);
-	m_auto_conductor->setStatusTip (tr("Use automatic conductor creation when possible", "Status tip of auto conductor"));
+	m_auto_conductor = new QAction   (QET::Icons::Autoconnect, tr("Automatic wire creation","Tool tip of auto conductor"), this);
+	m_auto_conductor->setStatusTip (tr("Use automatic wire creation when possible", "Status tip of auto conductor"));
 	m_auto_conductor->setCheckable (true);
 	connect(m_auto_conductor, &QAction::triggered, [this](bool ac) {
 		if (ProjectView *pv = currentProjectView())
@@ -362,7 +362,7 @@ void QETDiagramEditor::setUpActions()
 
 		//Switch background color
 	m_grey_background = new QAction   (QET::Icons::DiagramBg, tr("Background color white / gray","Tool tip of white/grey background button"), this);
-	m_grey_background -> setStatusTip (tr("Displays the background color of the folio in white or gray", "Status tip of white/grey background button"));
+	m_grey_background -> setStatusTip (tr("Displays the background color of the sheet in white or gray", "Status tip of white/grey background button"));
 	m_grey_background -> setCheckable (true);
 	connect (m_grey_background, &QAction::triggered, [this](bool checked) {
 		Diagram::background_color = checked ? Qt::darkGray : Qt::white;
@@ -372,7 +372,7 @@ void QETDiagramEditor::setUpActions()
 
 		//Draw or not the background grid
 	m_draw_grid = new QAction ( QET::Icons::Grid, tr("Display the grid"), this);
-	m_draw_grid->setStatusTip(tr("Display or hide the grid of folios"));
+	m_draw_grid->setStatusTip(tr("Display or hide the grid of sheets"));
 	QSettings settings;
 	m_draw_grid->setCheckable(true);
 	m_draw_grid->setChecked(settings.value("diagrameditor/grid_display_startup", true).toBool());
@@ -397,9 +397,9 @@ void QETDiagramEditor::setUpActions()
 	});
 
 		//Edit current diagram properties
-	m_edit_diagram_properties = new QAction(QET::Icons::DialogInformation, tr("Folio properties"), this);
+	m_edit_diagram_properties = new QAction(QET::Icons::DialogInformation, tr("Sheet properties"), this);
 	m_edit_diagram_properties->setShortcut(Qt::CTRL | Qt::Key_L);
-	m_edit_diagram_properties     -> setStatusTip(tr("Edits the properties of the folio (size, title block informations, conductor properties...)", "status bar tip"));
+	m_edit_diagram_properties     -> setStatusTip(tr("Edits the properties of the sheet (size, title block informations, wire properties...)", "status bar tip"));
 	connect(m_edit_diagram_properties, &QAction::triggered, [this]() {
 		if (ProjectView *project_view = currentProjectView())
 		{
@@ -415,7 +415,7 @@ void QETDiagramEditor::setUpActions()
 	});
 
 		//Add new folio to current project
-	m_project_add_diagram = new QAction(QET::Icons::DiagramAdd, tr("Add a folio"), this);
+	m_project_add_diagram = new QAction(QET::Icons::DiagramAdd, tr("Add a sheet"), this);
 	m_project_add_diagram->setShortcut(Qt::CTRL | Qt::Key_T);
 	connect(m_project_add_diagram, &QAction::triggered, [this]() {
 		if (ProjectView *current_project = currentProjectView()) {
@@ -424,7 +424,7 @@ void QETDiagramEditor::setUpActions()
 	});
 
 		//Remove current folio from current project
-	m_remove_diagram_from_project = new QAction(QET::Icons::DiagramDelete, tr("Delete this folio"), this);
+	m_remove_diagram_from_project = new QAction(QET::Icons::DiagramDelete, tr("Delete this sheet"), this);
 	connect(m_remove_diagram_from_project, &QAction::triggered, this, &QETDiagramEditor::removeDiagramFromProject);
 
 		//Clean the current project
@@ -445,7 +445,7 @@ void QETDiagramEditor::setUpActions()
 	});
 
 		//Add a nomenclature item
-	m_add_nomenclature = new QAction(QET::Icons::TableOfContent, tr("Add a nomenclature"), this);
+	m_add_nomenclature = new QAction(QET::Icons::TableOfContent, tr("Add a bill of materials"), this);
 	connect(m_add_nomenclature, &QAction::triggered, this, [=]() {
 		if(this->currentDiagramView()) {
 			QetGraphicsTableFactory::createAndAddNomenclature(this->currentDiagramView()->diagram());
@@ -531,7 +531,7 @@ void QETDiagramEditor::setUpActions()
 
 		//Switch selection/view mode
 	m_mode_selection = new QAction(QET::Icons::PartSelect, tr("Select"), this);
-	m_mode_selection->setStatusTip(tr("Allows to select elements", "status bar tip"));
+	m_mode_selection->setStatusTip(tr("Allows to select symbols", "status bar tip"));
 	m_mode_selection->setCheckable(true);
 	m_mode_selection->setChecked(true);
 	connect(m_mode_selection, &QAction::triggered, [this]() {
@@ -543,7 +543,7 @@ void QETDiagramEditor::setUpActions()
 	});
 
 	m_mode_visualise = new QAction(QET::Icons::ViewMove, tr("Move"), this);
-	m_mode_visualise->setStatusTip(tr("Allows to view the folio without modifying it", "status bar tip"));
+	m_mode_visualise->setStatusTip(tr("Allows to view the sheet without modifying it", "status bar tip"));
 	m_mode_visualise->setCheckable(true);
 	connect(m_mode_visualise, &QAction::triggered, [this]() {
 		if (ProjectView *pv = currentProjectView()) {
@@ -585,7 +585,7 @@ void QETDiagramEditor::setUpActions()
 	new_file     ->setStatusTip( tr("Creates a new project", "status bar tip") );
 	open_file    ->setStatusTip( tr("Opens an existing project", "status bar tip") );
 	m_close_file ->setStatusTip( tr("Closes the current project", "status bar tip") );
-	m_save_file    ->setStatusTip( tr("Saves the current project and all its folios", "status bar tip") );
+	m_save_file    ->setStatusTip( tr("Saves the current project and all its sheets", "status bar tip") );
 	m_save_file_as ->setStatusTip( tr("Saves the current project with a different file name", "status bar tip") );
 
 	connect(m_save_file_as, &QAction::triggered, this, &QETDiagramEditor::saveAs);
@@ -604,10 +604,10 @@ void QETDiagramEditor::setUpActions()
 	QAction *add_row       = m_row_column_actions_group.addAction( QET::Icons::EditTableInsertRowUnder,    tr("Add row", "Add row") );
 	QAction *remove_row    = m_row_column_actions_group.addAction( QET::Icons::EditTableDeleteRow,         tr("Remove a row","Remove row") );
 
-	add_column    -> setStatusTip( tr("Add a column to the folio", "status bar tip"));
-	remove_column -> setStatusTip( tr("Remove a column from the folio", "status bar tip"));
-	add_row       -> setStatusTip( tr("Expands the folio height", "status bar tip"));
-	remove_row    -> setStatusTip( tr("Shrinks the folio height", "status bar tip"));
+	add_column    -> setStatusTip( tr("Add a column to the sheet", "status bar tip"));
+	remove_column -> setStatusTip( tr("Remove a column from the sheet", "status bar tip"));
+	add_row       -> setStatusTip( tr("Expands the sheet height", "status bar tip"));
+	remove_row    -> setStatusTip( tr("Shrinks the sheet height", "status bar tip"));
 
 	add_column   ->setData("add_column");
 	remove_column->setData("remove_column");
@@ -629,8 +629,8 @@ void QETDiagramEditor::setUpActions()
 	m_rotate_texts    ->setShortcut(Qt::CTRL | Qt::Key_Space);
 	m_edit_selection  ->setShortcut(Qt::CTRL | Qt::Key_E);
 
-	m_delete_selection->setStatusTip( tr("Removes selected elements from the folio", "status bar tip"));
-	m_rotate_selection->setStatusTip( tr("Rotate selected elements and texts", "status bar tip"));
+	m_delete_selection->setStatusTip( tr("Removes selected symbols from the sheet", "status bar tip"));
+	m_rotate_selection->setStatusTip( tr("Rotate selected symbols and texts", "status bar tip"));
 	m_rotate_texts    ->setStatusTip( tr("Rotate selected texts to a specific angle", "status bar tip"));
 	m_find_element    ->setStatusTip( tr("Find the selected item in the panel", "status bar tip"));
 
@@ -652,9 +652,9 @@ void QETDiagramEditor::setUpActions()
 	select_nothing->setShortcut(QKeySequence::Deselect);
 	select_invert ->setShortcut(Qt::CTRL | Qt::Key_I);
 
-	select_all    ->setStatusTip( tr("Selects all elements on the folio", "status bar tip") );
-	select_nothing->setStatusTip( tr("Deselect all elements on the folio", "status bar tip") );
-	select_invert ->setStatusTip( tr("Inverts selection of elements", "status bar tip") );
+	select_all    ->setStatusTip( tr("Selects all symbols on the sheet", "status bar tip") );
+	select_nothing->setStatusTip( tr("Deselect all symbols on the sheet", "status bar tip") );
+	select_invert ->setStatusTip( tr("Inverts selection of symbols", "status bar tip") );
 
 	select_all    ->setData("select_all");
 	select_nothing->setData("deselect");
@@ -676,10 +676,10 @@ void QETDiagramEditor::setUpActions()
 	zoom_fit    ->setShortcut(Qt::CTRL | Qt::Key_9);
 	zoom_reset  ->setShortcut(Qt::CTRL | Qt::Key_0);
 
-	zoom_in     ->setStatusTip(tr("Expand the folio", "status bar tip"));
-	zoom_out    ->setStatusTip(tr("Shrinks the folio", "status bar tip"));
-	zoom_content->setStatusTip(tr("Adjusts the zoom to display all the folio content regardless of the frame"));
-	zoom_fit    ->setStatusTip(tr("Adjusts the zoom to fit exactly the folio frame", "status bar tip"));
+	zoom_in     ->setStatusTip(tr("Expand the sheet", "status bar tip"));
+	zoom_out    ->setStatusTip(tr("Shrinks the sheet", "status bar tip"));
+	zoom_content->setStatusTip(tr("Adjusts the zoom to display all the sheet content regardless of the frame"));
+	zoom_fit    ->setStatusTip(tr("Adjusts the zoom to fit exactly the sheet frame", "status bar tip"));
 	zoom_reset  ->setStatusTip(tr("Restores default zoom level", "status bar tip"));
 
 	zoom_in     ->setData("zoom_in");
@@ -699,12 +699,12 @@ void QETDiagramEditor::setUpActions()
 	QAction *add_polyline  = m_add_item_actions_group.addAction(QET::Icons::PartPolygon,   tr("Add a polygon"));
 	QAction *add_terminal_strip = m_add_item_actions_group.addAction(QET::Icons::TerminalStrip, tr("Add a terminal plan"));
 
-	add_text     ->setStatusTip(tr("Adds a text field to the current folio"));
-	add_image    ->setStatusTip(tr("Add an image to the current folio"));
-	add_line     ->setStatusTip(tr("Add a line to the current folio"));
-	add_rectangle->setStatusTip(tr("Adds a rectangle on the current folio"));
-	add_ellipse  ->setStatusTip(tr("Add an ellipse to the current folio"));
-	add_polyline ->setStatusTip(tr("Adds a polyline to the current folio"));
+	add_text     ->setStatusTip(tr("Adds a text field to the current sheet"));
+	add_image    ->setStatusTip(tr("Add an image to the current sheet"));
+	add_line     ->setStatusTip(tr("Add a line to the current sheet"));
+	add_rectangle->setStatusTip(tr("Adds a rectangle on the current sheet"));
+	add_ellipse  ->setStatusTip(tr("Add an ellipse to the current sheet"));
+	add_polyline ->setStatusTip(tr("Adds a polyline to the current sheet"));
 	add_terminal_strip->setStatusTip(tr("Add a terminal plan on the current sheet"));
 
 	add_text     ->setData(QStringLiteral("text"));
@@ -878,7 +878,7 @@ void QETDiagramEditor::setUpMenu()
 	main_tool_bar         -> toggleViewAction() -> setStatusTip(tr("Display or hide the main toolbar"));
 	view_tool_bar         -> toggleViewAction() -> setStatusTip(tr("Display or hide the Display toolbar"));
 	diagram_tool_bar      -> toggleViewAction() -> setStatusTip(tr("Display or hide the Diagram toolbar"));
-	qdw_pa           -> toggleViewAction() -> setStatusTip(tr("Show or hide the elements panel"));
+	qdw_pa           -> toggleViewAction() -> setStatusTip(tr("Show or hide the symbols panel"));
 	qdw_undo         -> toggleViewAction() -> setStatusTip(tr("Display or hide the undo list"));
 
 
@@ -1740,7 +1740,7 @@ void QETDiagramEditor::slot_updateComplexActions()
 		//edit element
 		if (selected_elements_count)
 		{
-			m_edit_selection -> setText(tr("Edit the element",
+			m_edit_selection -> setText(tr("Edit the symbol",
 						       "edit element"));
 			m_edit_selection -> setIcon(QET::Icons::ElementEdit);
 		}
@@ -1761,7 +1761,7 @@ void QETDiagramEditor::slot_updateComplexActions()
 		//edit conductor
 		else if (selected_conductors_count)
 		{
-			m_edit_selection -> setText(tr("Edit conductor",
+			m_edit_selection -> setText(tr("Edit wire",
 						       "edit conductor"));
 			m_edit_selection -> setIcon(QET::Icons::ConductorEdit);
 		}
@@ -2220,14 +2220,14 @@ void QETDiagramEditor::removeDiagrams(const QList<Diagram *> &diagrams)
 
 	if (diagrams.count() == 1) {
 		QMessageBox::StandardButton reply;
-		reply = QMessageBox::question(this, tr("Delete this folio"),
-									  tr("Are you sure you want to delete this folio?"),
+		reply = QMessageBox::question(this, tr("Delete this sheet"),
+									  tr("Are you sure you want to delete this sheet?"),
 									  QMessageBox::Yes | QMessageBox::No);
 		if (reply == QMessageBox::No) return;
 	} else {
 		QMessageBox::StandardButton reply;
-		reply = QMessageBox::question(this, tr("Delete the folios"),
-									  tr("Are you sure you want to delete the selected %1 folios ?").arg(diagrams.count()),
+		reply = QMessageBox::question(this, tr("Delete the sheets"),
+									  tr("Are you sure you want to delete the selected %1 sheets ?").arg(diagrams.count()),
 									  QMessageBox::Yes | QMessageBox::No);
 		if (reply == QMessageBox::No) return;
 	}

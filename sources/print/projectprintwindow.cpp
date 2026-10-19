@@ -541,7 +541,7 @@ void ProjectPrintWindow::setUpDiagramList()
 	{
 		auto title = diagram->title();
 		if (title.isEmpty()) {
-			title = tr("Untitled folio");
+			title = tr("Untitled sheet");
 		}
 
 		auto checkbox = new QCheckBox(title);

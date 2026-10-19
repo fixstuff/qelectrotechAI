@@ -237,11 +237,11 @@ QString QETInformation::translatedInfoKey(const QString &info)
 	else if (info == DIA_INDEX_REV)                    return QObject::tr("Revision index");
 	else if (info == DIA_POS)                          return QObject::tr("Position");
 	else if (info == QET_VERSION)                      return QObject::tr("Version of QElectroTech");
-	else if (info == DIA_FOLIO)                        return QObject::tr("Folio number");
-	else if (info == DIA_FOLIO_ID)                     return QObject::tr("Folio position");
-	else if (info == PROJECT_FOLIO_TOTAL)              return QObject::tr("Number of folios");
-	else if (info == DIA_PREVIOUS_FOLIO_NUM)           return QObject::tr("Number of the previous folio");
-	else if (info == DIA_NEXT_FOLIO_NUM)               return QObject::tr("Number of the following folio");
+	else if (info == DIA_FOLIO)                        return QObject::tr("Sheet number");
+	else if (info == DIA_FOLIO_ID)                     return QObject::tr("Sheet position");
+	else if (info == PROJECT_FOLIO_TOTAL)              return QObject::tr("Number of sheets");
+	else if (info == DIA_PREVIOUS_FOLIO_NUM)           return QObject::tr("Number of the previous sheet");
+	else if (info == DIA_NEXT_FOLIO_NUM)               return QObject::tr("Number of the following sheet");
 	else if (info == PROJECT_TITLE)                    return QObject::tr("Project title");
 	else if (info == PROJECT_PATH)                     return QObject::tr("Project file path");
 	else if (info == PROJECT_FILE_NAME)                return QObject::tr("File name");
@@ -262,7 +262,7 @@ QString QETInformation::translatedInfoKey(const QString &info)
 	else if (info == ELMT_MACHINE_MANUFACTURER_REF)    return QObject::tr("Internal number");
 	else if (info == ELMT_SUPPLIER)                    return QObject::tr("Supplier");
 	else if (info == ELMT_QUANTITY)                    return QObject::tr("Quantity");
-	else if (info == ELMT_UNITY)                       return QObject::tr("Unity");
+	else if (info == ELMT_UNITY)                       return QObject::tr("Unit");
 	else if (info == ELMT_LOCATION)                    return QObject::tr("Location (+)");
 	else if (info == COND_FUNCTION)                    return QObject::tr("Function");
 	else if (info == COND_TENSION_PROTOCOL)            return QObject::tr("Voltage / Protocol");
@@ -278,7 +278,7 @@ QString QETInformation::translatedInfoKey(const QString &info)
 	else if (info == ELMT_MACHINE_MANUFACTURER_REF_AUX1)    return QObject::tr("Internal number of auxiliary 1");
 	else if (info == ELMT_SUPPLIER_AUX1)                    return QObject::tr("Supplier of auxiliary 1");
 	else if (info == ELMT_QUANTITY_AUX1)                    return QObject::tr("Quantity of auxiliary 1");
-	else if (info == ELMT_UNITY_AUX1)                       return QObject::tr("Unity of auxiliary 1");
+	else if (info == ELMT_UNITY_AUX1)                       return QObject::tr("Unit of auxiliary 1");
 	else if (info == ELMT_AUX2)                        return QObject::tr("Auxiliary block 2");
 	else if (info == ELMT_DESCRIPTION_AUX2)                 return QObject::tr("Auxiliary 2 text description");
 	else if (info == ELMT_DESIGNATION_AUX2)                 return QObject::tr("Auxiliary 2 article number");
@@ -287,7 +287,7 @@ QString QETInformation::translatedInfoKey(const QString &info)
 	else if (info == ELMT_MACHINE_MANUFACTURER_REF_AUX2)    return QObject::tr("Internal number of auxiliary 2");
 	else if (info == ELMT_SUPPLIER_AUX2)                    return QObject::tr("Supplier of auxiliary 2");
 	else if (info == ELMT_QUANTITY_AUX2)                    return QObject::tr("Quantity of auxiliary 2");
-	else if (info == ELMT_UNITY_AUX2)                       return QObject::tr("Unity of auxiliary 2");
+	else if (info == ELMT_UNITY_AUX2)                       return QObject::tr("Unit of auxiliary 2");
 	else if (info == ELMT_AUX3)                        return QObject::tr("Auxiliary block 3");
 	else if (info == ELMT_DESCRIPTION_AUX3)                 return QObject::tr("Auxiliary 3 text description");
 	else if (info == ELMT_DESIGNATION_AUX3)                 return QObject::tr("Auxiliary 3 article number");
@@ -296,7 +296,7 @@ QString QETInformation::translatedInfoKey(const QString &info)
 	else if (info == ELMT_MACHINE_MANUFACTURER_REF_AUX3)    return QObject::tr("Internal number of auxiliary 3");
 	else if (info == ELMT_SUPPLIER_AUX3)                    return QObject::tr("Supplier of auxiliary 3");
 	else if (info == ELMT_QUANTITY_AUX3)                    return QObject::tr("Quantity of auxiliary 3");
-	else if (info == ELMT_UNITY_AUX3)                       return QObject::tr("Unity of auxiliary 3");
+	else if (info == ELMT_UNITY_AUX3)                       return QObject::tr("Unit of auxiliary 3");
 	else if (info == ELMT_AUX4)                        return QObject::tr("Auxiliary block 4");
 	else if (info == ELMT_DESCRIPTION_AUX4)                 return QObject::tr("Auxiliary 4 text description");
 	else if (info == ELMT_DESIGNATION_AUX4)                 return QObject::tr("Auxiliary 4 article number");
@@ -305,7 +305,7 @@ QString QETInformation::translatedInfoKey(const QString &info)
 	else if (info == ELMT_MACHINE_MANUFACTURER_REF_AUX4)    return QObject::tr("Internal number of auxiliary 4");
 	else if (info == ELMT_SUPPLIER_AUX4)                    return QObject::tr("Supplier of auxiliary 4");
 	else if (info == ELMT_QUANTITY_AUX4)                    return QObject::tr("Quantity of auxiliary 4");
-	else if (info == ELMT_UNITY_AUX4)                       return QObject::tr("Unity of auxiliary 4");
+	else if (info == ELMT_UNITY_AUX4)                       return QObject::tr("Unit of auxiliary 4");
 
 		//Wire list columns (conductor_wirelist_view)
 	else if (info == QLatin1String("wire"))                 return QObject::tr("Wire");

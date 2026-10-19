@@ -65,7 +65,7 @@ ExportDialog::ExportDialog(
 	// la taille minimale du dialogue est fixee
 	setMinimumSize(800, 590);
 	resize(minimumSize());
-	setWindowTitle(tr("Export the project folios", "window title"));
+	setWindowTitle(tr("Export the project sheets", "window title"));
 
 	// options d'export, dans le widget epw
 	epw = new ExportPropertiesWidget(default_export_properties);
@@ -80,7 +80,7 @@ ExportDialog::ExportDialog(
 	// disposition des elements
 
 	QHBoxLayout *hLayout = new QHBoxLayout();
-	hLayout -> addWidget(new QLabel(tr("Choose the folios you wish to export and specify their size:")));
+	hLayout -> addWidget(new QLabel(tr("Choose the sheets you wish to export and specify their size:")));
 	selectAll   = new QPushButton();
 	deSelectAll = new QPushButton();
 	selectAll   -> setText(tr("Check all"));
@@ -149,7 +149,7 @@ QWidget *ExportDialog::initDiagramsListPart()
 	diagrams_list_layout_ = new QGridLayout();
 	
 	int line_count = 0;
-	diagrams_list_layout_ -> addWidget(new QLabel(tr("Title of folio")),        line_count, 1, Qt::AlignHCenter | Qt::AlignVCenter);
+	diagrams_list_layout_ -> addWidget(new QLabel(tr("Title of sheet")),        line_count, 1, Qt::AlignHCenter | Qt::AlignVCenter);
 	diagrams_list_layout_ -> addWidget(new QLabel(tr("Filename")),   line_count, 2, Qt::AlignHCenter | Qt::AlignVCenter);
 	diagrams_list_layout_ -> addWidget(new QLabel(tr("Dimensions")),       line_count, 3, Qt::AlignHCenter | Qt::AlignVCenter);
 	
@@ -732,7 +732,7 @@ void ExportDialog::slot_export()
 			tr("Target file names", "message box title"),
 			tr(
 				"You must enter a non-empty, unique filename for each "
-				"folio to export.",
+				"sheet to export.",
 				"message box content"
 			)
 		);
@@ -1012,7 +1012,7 @@ ExportDialog::ExportDiagramLine::ExportDiagramLine(Diagram *dia, QSize diagram_s
 	QString diagram_title = diagram -> title();
 	QString diagram_index = QString::number(diagram -> folioIndex()+1);
 	//QString diagram_folio_label = diagram -> border_and_titleblock.finalfolio();
-	if (diagram_title.isEmpty()) diagram_title = QObject::tr("Untitled folio");
+	if (diagram_title.isEmpty()) diagram_title = QObject::tr("Untitled sheet");
 	QString diagram_filename = diagram -> title();
 	if (diagram_filename.isEmpty()) diagram_filename = QObject::tr("diagram");
 	diagram_filename = QET::stringToFileName(diagram_index % "_" % diagram_filename);

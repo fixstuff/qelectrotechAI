@@ -140,9 +140,9 @@ QString ElementTextsMover::undoText() const
 	QString undo_text;
 	
 	if(m_text_count == 1)
-		undo_text.append(QObject::tr("Move an element text"));
+		undo_text.append(QObject::tr("Move a symbol text"));
 	else if(m_text_count > 1)
-		undo_text.append(QObject::tr("Move %1 element texts").arg(m_items_hash.size()));
+		undo_text.append(QObject::tr("Move %1 symbol texts").arg(m_items_hash.size()));
 
 	if(m_group_count >= 1)
 	{

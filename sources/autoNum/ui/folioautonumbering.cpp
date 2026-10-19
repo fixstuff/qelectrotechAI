@@ -185,15 +185,15 @@ void FolioAutonumberingW::on_buttonBox_clicked(QAbstractButton *button)
 		case QDialogButtonBox::HelpRole:
 			QMessageBox::information (
 						this,
-						tr("Folio Autonumbering",
+						tr("Sheet Autonumbering",
 						   "title window"),
-						tr("This is where you can define how the new folios will be numbered.\n"
+						tr("This is where you can define how the new sheets will be numbered.\n"
 						   "-A numbering is composed of a minimum variable.\n"
 						   "-You can add or delete a dialing variable through the - and + buttons.\n"
 						   "A numbering variable includes: a type, a value and an increment.\n"
 
 						   "\n-the \"Digit 1\", \"Digit 01\" and \"Digit 001\" types represent a numeric type defined in the \"Value\" field, "
-						   "which increments each new folio by the value of the \"Incrementation\" field.\n"
+						   "which increments each new sheet by the value of the \"Incrementation\" field.\n"
 						   "- \"Digit 01\" and \"Digit 001\", are respectively represented on the diagram by two and three digits minimum.\n"
 						   "If the digit defined in the Value field has fewer digits than the chosen type,"
 						   " it will be preceded by one or two 0s in order to respect its type.\n"

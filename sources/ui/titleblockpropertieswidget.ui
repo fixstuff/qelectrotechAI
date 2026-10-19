@@ -81,7 +81,7 @@
            </size>
           </property>
           <property name="toolTip">
-           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sets the title block at the bottom (horizontally) or at the right (vertically) of the folio.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sets the title block at the bottom (horizontally) or at the right (vertically) of the sheet.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="iconSize">
            <size>
@@ -255,7 +255,7 @@
             <item row="5" column="1">
              <widget class="QLabel" name="label_6">
               <property name="text">
-               <string>Folio:</string>
+               <string>Sheet:</string>
               </property>
              </widget>
             </item>
@@ -337,9 +337,9 @@
               <property name="toolTip">
                <string>Available as variable %folio for title blocks
 The following variables can be used:
-- %id: number of the current folio in the project
-- %total: total number of folios in the project
-- %autonum: Folio Auto Numeration</string>
+- %id: number of the current sheet in the project
+- %total: total number of sheets in the project
+- %autonum: Sheet Auto Numeration</string>
               </property>
              </widget>
             </item>

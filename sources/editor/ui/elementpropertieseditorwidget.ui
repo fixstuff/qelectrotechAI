@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Element properties</string>
+   <string>Symbol properties</string>
   </property>
   <property name="sizeGripEnabled">
    <bool>false</bool>
@@ -44,7 +44,7 @@
        <item>
         <widget class="QGroupBox" name="m_slave_gb">
          <property name="title">
-          <string>Slave element</string>
+          <string>Slave symbol</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_2">
           <item>
@@ -91,7 +91,7 @@
        <item>
         <widget class="QGroupBox" name="m_master_gb">
          <property name="title">
-          <string>Master element</string>
+          <string>Master symbol</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_3">
           <item row="0" column="0">
@@ -127,7 +127,7 @@
        <item>
         <widget class="QGroupBox" name="m_terminal_gb">
          <property name="title">
-          <string>Terminal block element</string>
+          <string>Terminal block symbol</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_2">
           <item row="0" column="0">

@@ -277,7 +277,7 @@ QString QET::ElementsAndConductorsSentence(
 	QString text;
 	if (elements_count) {
 		text += QObject::tr(
-			"%n element(s)",
+			"%n symbol(s)",
 			"part of a sentence listing the content of a diagram",
 			elements_count
 		);
@@ -286,7 +286,7 @@ QString QET::ElementsAndConductorsSentence(
 	if (conductors_count) {
 		if (!text.isEmpty()) text += ", ";
 		text += QObject::tr(
-			"%n conductor(s)",
+			"%n wire(s)",
 			"part of a sentence listing the content of a diagram",
 			conductors_count
 		);
@@ -322,7 +322,7 @@ QString QET::ElementsAndConductorsSentence(
 	if (element_text_count) {
 		if (!text.isEmpty()) text += ", ";
 		text += QObject::tr(
-					"%n element text(s)",
+					"%n symbol text(s)",
 					"part of a sentence listing the content of a diagram",
 					element_text_count);
 	}

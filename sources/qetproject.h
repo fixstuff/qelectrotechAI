@@ -193,6 +193,16 @@ class QETProject : public QObject
 		void setReadOnly(bool);
 		bool isEmpty() const;
 		ElementsLocation importElement(ElementsLocation &location);
+		/**
+			What importElement does when the project already embeds a
+			different symbol under the same name: -1 asks the user (the
+			GUI drag-and-drop behaviour), QET::Rename makes the two coexist,
+			QET::Erase replaces the embedded one, QET::Ignore keeps it.
+			The AI channel sets this so a scripted import never raises a
+			modal dialog on the GUI thread.
+		*/
+		void setImportConflictAction(int action) { m_import_conflict_action = action; }
+		int importConflictAction() const { return m_import_conflict_action; }
 		QString integrateTitleBlockTemplate(const TitleBlockTemplateLocation &, MoveTitleBlockTemplatesHandler *handler);
 		bool usesElement(const ElementsLocation &) const;
 		QList <ElementsLocation> unusedElements() const;
@@ -210,6 +220,8 @@ class QETProject : public QObject
 
 	public slots:
 		Diagram *addNewDiagram(int pos = -1);
+		Diagram *duplicateDiagram(Diagram *source, int pos = -1,
+					  int *dropped_links = nullptr);
 		void removeDiagram(Diagram *);
 		void diagramOrderChanged(int, int);
 		void setModified(bool);
@@ -306,8 +318,20 @@ class QETProject : public QObject
 			/// Element Auto Numbering
 		QHash <QString, NumerotationContext> m_element_autonum; //Title and NumContext hash
 		QString m_current_element_autonum;
-		bool m_auto_conductor = true;
+			/// Automatic wire creation, OFF by default in this build.
+			/// Upstream defaults it on, and it fires on any single-element
+			/// move or drop (ElementsMover, DiagramEventAddImage's sibling
+			/// DiagramEventAddElement) for every free terminal that lines up
+			/// with an opposed free terminal — anywhere along that pin's help
+			/// line, which spans the whole sheet, not a snap radius. On a
+			/// drawing with terminal strips facing a block it silently wires a
+			/// spare strip position to whatever comms pin shares its y, with
+			/// no wire number and no function to show for it. The toolbar
+			/// toggle ("Automatic wire creation") still turns it on per
+			/// project when that behaviour is wanted.
+		bool m_auto_conductor = false;
 		XmlElementCollection *m_elements_collection = nullptr;
+		int m_import_conflict_action = -1;
 		bool m_freeze_new_elements = false;
 		bool m_freeze_new_conductors = false;
 		QTimer m_save_backup_timer,

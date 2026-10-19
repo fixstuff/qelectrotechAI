@@ -99,12 +99,12 @@
      </property>
      <property name="text">
       <string>You can use the following variables to your formula:
- -%prefix: Default Element Prefix
- -%l: Element Line
- -%c: Element Column
- -%F: Folio Name
- -%f or %id: Folio ID
- -%total: Total of folios
+ -%prefix: Default Symbol Prefix
+ -%l: Symbol Line
+ -%c: Symbol Column
+ -%F: Sheet Name
+ -%f or %id: Sheet ID
+ -%total: Total of sheets
 You can also assign any other titleblock variable 
 that you create. Text and number inputs are
  also available.</string>

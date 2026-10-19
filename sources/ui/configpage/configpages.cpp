@@ -121,9 +121,9 @@ NewDiagramPage::NewDiagramPage(QETProject *project,
 	diagram_layout -> addWidget(ipw);
 	tab_widget->setMinimumSize(800, 650);
 
-	tab_widget -> addTab (diagram_widget, tr("Folio"));
-	tab_widget -> addTab (m_cpw,            tr("Conductor"));
-	tab_widget -> addTab (rpw,            tr("Folio referencings"));
+	tab_widget -> addTab (diagram_widget, tr("Sheet"));
+	tab_widget -> addTab (m_cpw,            tr("Wire"));
+	tab_widget -> addTab (rpw,            tr("Sheet referencings"));
 	tab_widget -> addTab (xrefpw,         tr("Cross references"));
 	tab_widget -> addTab (m_gpw,          tr("Guides"));
 
@@ -245,7 +245,7 @@ QIcon NewDiagramPage::icon() const
 */
 QString NewDiagramPage::title() const
 {
-	if (m_project) return(tr("New folio", "configuration page title"));
+	if (m_project) return(tr("New sheet", "configuration page title"));
 	return(tr("New project", "configuration page title"));
 }
 

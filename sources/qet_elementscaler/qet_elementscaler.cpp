@@ -63,7 +63,7 @@ QByteArray ElementScaler(const QString &file_path, QWidget *parent)
 							QObject::tr("vertical"),
 							QObject::tr("horizontal + vertical")};
 	QString item = QInputDialog::getItem(parent,
-										 QObject::tr("Mirror element:"),
+										 QObject::tr("Mirror symbol:"),
 										 QObject::tr("direction"), items, 0, false, &ok);
 	int8_t mirrorIndex = 0;
 	if (ok && !item.isEmpty()) {
@@ -146,7 +146,7 @@ bool ElementScalerIsPresent(bool install_dialog, QWidget *parent)
 
 	if (!exist && install_dialog)
 	{
-		auto string_{QObject::tr("The QET_ElementScaler software is required to scale elements.\n"
+		auto string_{QObject::tr("The QET_ElementScaler software is required to scale symbols.\n"
 								 "Please download it from the link below and unzip it into the installation folder")};
 
 		ThirdPartyBinaryInstallDialog dialog_(string_,

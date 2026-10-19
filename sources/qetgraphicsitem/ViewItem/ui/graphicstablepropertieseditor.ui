@@ -98,7 +98,7 @@
           <item row="1" column="5">
            <widget class="QPushButton" name="m_auto_geometry_pb">
             <property name="toolTip">
-             <string>Fit table to folio</string>
+             <string>Fit table to sheet</string>
             </property>
             <property name="text">
              <string/>

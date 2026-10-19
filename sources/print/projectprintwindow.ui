@@ -28,7 +28,7 @@
         <item>
          <widget class="QLabel" name="label_3">
           <property name="text">
-           <string>Folios to print:</string>
+           <string>Sheets to print:</string>
           </property>
          </widget>
         </item>
@@ -172,7 +172,7 @@
        <item>
         <widget class="QCheckBox" name="m_keep_conductor_color_cb">
          <property name="text">
-          <string>Keep conductor colors</string>
+          <string>Keep wire colors</string>
          </property>
         </widget>
        </item>
@@ -195,7 +195,7 @@
        <item row="3" column="0">
         <widget class="QCheckBox" name="m_fit_in_page_cb">
          <property name="text">
-          <string>Fit folio to page</string>
+          <string>Fit sheet to page</string>
          </property>
          <property name="checked">
           <bool>true</bool>
@@ -212,7 +212,7 @@
        <item row="3" column="1">
         <widget class="QLabel" name="label_2">
          <property name="text">
-          <string>If this option is checked, the folio will be enlarged or shrunk to fill the entire printable surface of one and only one page.</string>
+          <string>If this option is checked, the sheet will be enlarged or shrunk to fill the entire printable surface of one and only one page.</string>
          </property>
          <property name="margin">
           <number>0</number>

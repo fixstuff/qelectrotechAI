@@ -162,7 +162,7 @@ void SearchAndReplaceWidget::setUpTreeItems()
 
 	m_folio_qtwi = new QTreeWidgetItem(m_root_qtwi);
 	m_folio_qtwi->setIcon(0, QET::Icons::Diagram);
-	m_folio_qtwi->setText(0, tr("Folios"));
+	m_folio_qtwi->setText(0, tr("Sheets"));
 	m_folio_qtwi->setCheckState(0, Qt::Checked);
 	m_category_qtwi.append(m_folio_qtwi);
 
@@ -174,36 +174,36 @@ void SearchAndReplaceWidget::setUpTreeItems()
 
 	m_elements_qtwi = new QTreeWidgetItem(m_root_qtwi);
 	m_elements_qtwi->setIcon(0, QET::Icons::Element);
-	m_elements_qtwi->setText(0, tr("Elements"));
+	m_elements_qtwi->setText(0, tr("Symbols"));
 	m_elements_qtwi->setCheckState(0, Qt::Checked);
 	m_category_qtwi.append(m_elements_qtwi);
 
 	m_simple_elmt_qtwi = new QTreeWidgetItem(m_elements_qtwi);
-	m_simple_elmt_qtwi->setText(0, tr("Simple elements"));
+	m_simple_elmt_qtwi->setText(0, tr("Simple symbols"));
 	m_simple_elmt_qtwi->setIcon(0, QET::Icons::Element);
 	m_simple_elmt_qtwi->setCheckState(0, Qt::Checked);
 	m_qtwi_elmts.append(m_simple_elmt_qtwi);
 
 	m_master_elmt_qtwi= new QTreeWidgetItem(m_elements_qtwi);
-	m_master_elmt_qtwi->setText(0, tr("Master elements"));
+	m_master_elmt_qtwi->setText(0, tr("Master symbols"));
 	m_master_elmt_qtwi->setIcon(0, QET::Icons::ElementMaster);
 	m_master_elmt_qtwi->setCheckState(0, Qt::Checked);
 	m_qtwi_elmts.append(m_master_elmt_qtwi);
 
 	m_slave_elmt_qtwi = new QTreeWidgetItem(m_elements_qtwi);
-	m_slave_elmt_qtwi->setText(0, tr("Slave elements"));
+	m_slave_elmt_qtwi->setText(0, tr("Slave symbols"));
 	m_slave_elmt_qtwi->setIcon(0, QET::Icons::ElementSlave);
 	m_slave_elmt_qtwi->setCheckState(0, Qt::Checked);
 	m_qtwi_elmts.append(m_slave_elmt_qtwi);
 
 	m_report_elmt_qtwi = new QTreeWidgetItem(m_elements_qtwi);
-	m_report_elmt_qtwi->setText(0, tr("Folio reference elements"));
+	m_report_elmt_qtwi->setText(0, tr("Sheet reference symbols"));
 	m_report_elmt_qtwi->setIcon(0, QET::Icons::FolioXrefComing);
 	m_report_elmt_qtwi->setCheckState(0, Qt::Checked);
 	m_qtwi_elmts.append(m_report_elmt_qtwi);
 
 	m_terminal_elmt_qtwi = new QTreeWidgetItem(m_elements_qtwi);
-	m_terminal_elmt_qtwi->setText(0, tr("Terminal elements"));
+	m_terminal_elmt_qtwi->setText(0, tr("Terminal symbols"));
 	m_terminal_elmt_qtwi->setIcon(0, QET::Icons::ElementTerminal);
 	m_terminal_elmt_qtwi->setCheckState(0, Qt::Checked);
 	m_qtwi_elmts.append(m_terminal_elmt_qtwi);
@@ -211,7 +211,7 @@ void SearchAndReplaceWidget::setUpTreeItems()
 
 	m_conductor_qtwi = new QTreeWidgetItem(m_root_qtwi);
 	m_conductor_qtwi->setIcon(0, QET::Icons::Conductor);
-	m_conductor_qtwi->setText(0, tr("Conductors"));
+	m_conductor_qtwi->setText(0, tr("Wires"));
 	m_conductor_qtwi->setCheckState(0, Qt::Checked);
 	m_category_qtwi.append(m_conductor_qtwi);
 
@@ -459,9 +459,9 @@ void SearchAndReplaceWidget::search()
  */
 void SearchAndReplaceWidget::setUpActions()
 {
-	m_select_elements   = new QAction(QET::Icons::Element,   tr("Select the elements of this folio"),    ui->m_tree_widget);
-	m_select_conductors = new QAction(QET::Icons::Conductor, tr("Select the conductors of this folio"), ui->m_tree_widget);
-	m_select_texts      = new QAction(QET::Icons::PartText,  tr("Select the texts of this folio"),      ui->m_tree_widget);
+	m_select_elements   = new QAction(QET::Icons::Element,   tr("Select the symbols of this sheet"),    ui->m_tree_widget);
+	m_select_conductors = new QAction(QET::Icons::Conductor, tr("Select the wires of this sheet"), ui->m_tree_widget);
+	m_select_texts      = new QAction(QET::Icons::PartText,  tr("Select the texts of this sheet"),      ui->m_tree_widget);
 }
 
 /**

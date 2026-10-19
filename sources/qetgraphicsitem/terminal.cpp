@@ -25,6 +25,8 @@
 #include "../qetgraphicsitem/element.h"
 #include "conductortextitem.h"
 
+#include <QLineF>
+
 #include <utility>
 
 QColor Terminal::neutralColor      = QColor(Qt::blue);
@@ -437,14 +439,60 @@ void Terminal::hoverLeaveEvent(QGraphicsSceneHoverEvent *)
 	Gere le fait qu'on enfonce un bouton de la souris sur la Borne.
 	@param e L'evenement souris correspondant
 */
+/**
+	@brief Terminal::nearestTerminal
+	Among the items under the cursor, the terminal whose docking point is
+	nearest to it. Qt hands a press to the top-most item, which on a symbol
+	whose terminals sit close together — a junction dot, a dense connector —
+	is whichever terminal happens to be drawn last, so only that one could
+	ever be clicked. Nearest-wins makes the side the cursor is on the one
+	that answers.
+	@param items : what QGraphicsScene::items() returned for the position
+	@param scene_pos : the cursor position
+	@return the nearest terminal, or nullptr when there is none
+*/
+Terminal *Terminal::nearestTerminal(const QList<QGraphicsItem *> &items,
+				    const QPointF &scene_pos)
+{
+	Terminal *best = nullptr;
+	qreal best_distance = 0;
+	for (QGraphicsItem *item : items)
+	{
+		Terminal *terminal = qgraphicsitem_cast<Terminal *>(item);
+		if (!terminal) {
+			continue;
+		}
+		const QPointF dock = terminal->mapToScene(QPointF(terminal->d->m_pos));
+		const qreal distance = QLineF(dock, scene_pos).length();
+		if (!best || distance < best_distance)
+		{
+			best = terminal;
+			best_distance = distance;
+		}
+	}
+	return best;
+}
+
 void Terminal::mousePressEvent(QGraphicsSceneMouseEvent *e)
 {
-	if (Diagram *diag = diagram()) {
-		diag -> setConductorStart(mapToScene(QPointF(d->m_pos)));
-		diag -> setConductorStop(e -> scenePos());
-		diag -> setConductor(true);
-		//setCursor(Qt::CrossCursor);
+	Diagram *diag = diagram();
+	if (!diag) {
+		return;
 	}
+		//Qt gave this press to the top-most terminal under the cursor. If a
+		//neighbour's docking point is nearer, that is the one the user meant:
+		//hand the whole gesture over. Move and release are delivered to the
+		//grabber — us — so they are forwarded from here as well.
+	Terminal *target = nearestTerminal(diag->items(e->scenePos()), e->scenePos());
+	if (target && target != this)
+	{
+		m_gesture_target = target;
+		target->mousePressEvent(e);
+		return;
+	}
+	diag -> setConductorStart(mapToScene(QPointF(d->m_pos)));
+	diag -> setConductorStop(e -> scenePos());
+	diag -> setConductor(true);
 }
 
 /**
@@ -454,6 +502,12 @@ void Terminal::mousePressEvent(QGraphicsSceneMouseEvent *e)
 */
 void Terminal::mouseMoveEvent(QGraphicsSceneMouseEvent *e)
 {
+	if (m_gesture_target)
+	{
+		m_gesture_target->mouseMoveEvent(e);
+		return;
+	}
+
 	// pendant la pose d'un conducteur, on adopte un autre curseur
 	//setCursor(Qt::CrossCursor);
 
@@ -470,24 +524,10 @@ void Terminal::mouseMoveEvent(QGraphicsSceneMouseEvent *e)
 	// si la scene est un Diagram, on actualise le poseur de conducteur
 	diag -> setConductorStop(e -> scenePos());
 
-	// on recupere la liste des qgi sous le pointeur
-	QList<QGraphicsItem *> qgis = diag -> items(e -> scenePos());
-
-	/* le qgi le plus haut
-	   = le poseur de conductor
-	   = le premier element de la liste
-	   = la liste ne peut etre vide
-	   = on prend le deuxieme element de la liste
-	*/
-	Q_ASSERT_X(!(qgis.isEmpty()), "Terminal::mouseMoveEvent", "The item list should not be empty");
-
-	// s'il n'y rien d'autre que le poseur de conducteur dans la liste, on arrete la
-	if (qgis.size() <= 1) return;
-
-	// sinon on prend le deuxieme element de la liste et on verifie s'il s'agit d'une borne
-	QGraphicsItem *qgi = qgis.at(1);
-	// si le qgi est une borne...
-	Terminal *other_terminal = qgraphicsitem_cast<Terminal *>(qgi);
+		//Under the cursor: the conductor preview on top, then whatever is
+		//there. Of the terminals among them the one nearest the cursor is
+		//the one being aimed at — not the one that happens to be drawn last.
+	Terminal *other_terminal = nearestTerminal(diag -> items(e -> scenePos()), e -> scenePos());
 	if (!other_terminal) return;
 	m_previous_terminal = other_terminal;
 
@@ -511,6 +551,14 @@ void Terminal::mouseMoveEvent(QGraphicsSceneMouseEvent *e)
 */
 void Terminal::mouseReleaseEvent(QGraphicsSceneMouseEvent *e)
 {
+	if (m_gesture_target)
+	{
+		Terminal *target = m_gesture_target;
+		m_gesture_target = nullptr;
+		target->mouseReleaseEvent(e);
+		return;
+	}
+
 	m_previous_terminal = nullptr;
 	m_hovered_color     = neutralColor;
 
@@ -519,12 +567,8 @@ void Terminal::mouseReleaseEvent(QGraphicsSceneMouseEvent *e)
 	//Stop conductor preview
 	diagram() -> setConductor(false);
 
-	//Get item under cursor
-	QGraphicsItem *qgi = diagram() -> itemAt(e -> scenePos(), QTransform());
-	if (!qgi) return;
-
-	//Element must be a terminal
-	Terminal *other_terminal = qgraphicsitem_cast<Terminal *>(qgi);
+	//The terminal under the cursor — the nearest one when several overlap
+	Terminal *other_terminal = nearestTerminal(diagram() -> items(e -> scenePos()), e -> scenePos());
 	if (!other_terminal) return;
 
 	other_terminal -> m_hovered_color = neutralColor;

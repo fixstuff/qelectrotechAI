@@ -145,19 +145,19 @@ void ElementsCollectionWidget::setUpAction()
 	m_open_dir = new QAction(QET::Icons::FolderOpen,
 				 tr("Open the underlying folder"), this);
 	m_edit_element = new QAction(QET::Icons::ElementEdit,
-					 tr("Edit element"), this);
+					 tr("Edit symbol"), this);
 	m_delete_element = new QAction(QET::Icons::ElementDelete,
-					   tr("Delete element"), this);
+					   tr("Delete symbol"), this);
 	m_delete_dir = new QAction(QET::Icons::FolderDelete,
 				   tr("Delete folder"), this);
 	m_reload = new QAction(QET::Icons::ViewRefresh,
-				   tr("Reload collections"), this);
+				   tr("Reload libraries"), this);
 	m_edit_dir = new QAction(QET::Icons::FolderEdit,
 				 tr("Edit folder"), this);
 	m_new_directory = new QAction(QET::Icons::FolderNew,
 					  tr("New folder"), this);
 	m_new_element = new QAction(QET::Icons::ElementNew,
-					tr("New element"), this);
+					tr("New symbol"), this);
 	m_show_this_dir = new QAction(QET::Icons::FolderOnlyThis,
 					  tr("Show only this folder"),
 					  this);
@@ -205,7 +205,7 @@ void ElementsCollectionWidget::setUpWidget()
 	m_tab_widget = new QTabWidget(this);
 	m_tab_widget->setDocumentMode(true);
 	m_tab_widget->setTabPosition(QTabWidget::North);
-	m_tab_widget->addTab(m_tree_view, tr("Collections"));
+	m_tab_widget->addTab(m_tree_view, tr("Libraries"));
 	m_tab_widget->addTab(m_macros_tree_view, tr("Templates"));
 
 	m_main_vlayout->addWidget(m_search_field);
@@ -442,8 +442,8 @@ void ElementsCollectionWidget::deleteElement()
 
 	if (QET::QetMessageBox::question(
 		this,
-		tr("Delete element?", "message box title"),
-		tr("Do you really wish to delete this element ?\n",
+		tr("Delete symbol?", "message box title"),
+		tr("Do you really wish to delete this symbol ?\n",
 		   "message box content"),
 		QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes)
 	{
@@ -459,9 +459,9 @@ void ElementsCollectionWidget::deleteElement()
 		{
 			QET::QetMessageBox::warning(
 				this,
-				tr("Deleting element",
+				tr("Deleting symbol",
 				   "message box title"),
-				tr("Deleting element failed.",
+				tr("Deleting symbol failed.",
 				   "message box content"));
 		}
 	}
@@ -490,7 +490,7 @@ void ElementsCollectionWidget::deleteDirectory()
 		this,
 		tr("Deleting folder?", "message box title"),
 		tr("Are you sure you want to delete the folder?\n"
-		"All the elements and contents file in this folder will be deleted.",
+		"All the symbols and contents file in this folder will be deleted.",
 		"message box content"),
 		QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes)
 	{
@@ -668,11 +668,11 @@ void ElementsCollectionWidget::dirProperties()
 		}
 		QString out =
 			tr("The folder %1 contains").arg(eci->localName()) % " "
-			% tr("%n element(s), spread", "", eci->elementsChild().size())
+			% tr("%n symbol(s), spread", "", eci->elementsChild().size())
 			% " "
 			% tr("in %n folder(s).", "", eci->directoriesChild().size())
 			% "\n\n"
-			% tr("Path of collection: %1").arg(eci->collectionPath())
+			% tr("Path of library: %1").arg(eci->collectionPath())
 			% "\n" % filePath;
 		qInfo() << out;
 		QMessageBox::information(

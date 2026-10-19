@@ -66,17 +66,17 @@
     <widget class="QComboBox" name="m_who_cb">
      <item>
       <property name="text">
-       <string>Folio</string>
+       <string>Sheet</string>
       </property>
      </item>
      <item>
       <property name="text">
-       <string>Element</string>
+       <string>Symbol</string>
       </property>
      </item>
      <item>
       <property name="text">
-       <string>Conductor</string>
+       <string>Wire</string>
       </property>
      </item>
      <item>

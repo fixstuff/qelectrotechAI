@@ -53,7 +53,7 @@ void SearchAndReplaceWorker::replaceDiagram(QList<Diagram *> diagram_list)
 	}
 
 	QUndoStack *us = project->undoStack();
-	us->beginMacro(QObject::tr("Search / replace folio properties"));
+	us->beginMacro(QObject::tr("Search / replace sheet properties"));
 	for (Diagram *d : diagram_list)
 	{
 		TitleBlockProperties old_propertie = d->border_and_titleblock.exportTitleBlock();
@@ -117,7 +117,7 @@ void SearchAndReplaceWorker::replaceElement(QList<Element *> list)
 		}
 	}
 
-	project_->undoStack()->beginMacro(QObject::tr("Search / replace element properties."));
+	project_->undoStack()->beginMacro(QObject::tr("Search / replace symbol properties."));
 	for (Element *elmt : list)
 	{
 			//We apply change only for master, slave, and terminal element.
@@ -210,7 +210,7 @@ void SearchAndReplaceWorker::replaceConductor(QList<Conductor *> list)
 		}
 	}
 
-	project_->undoStack()->beginMacro(QObject::tr("Search / replace conductor properties."));
+	project_->undoStack()->beginMacro(QObject::tr("Search / replace wire properties."));
 	for (Conductor *c : list)
 	{
 		ConductorProperties cp = applyChange(c->properties(), m_conductor_properties);

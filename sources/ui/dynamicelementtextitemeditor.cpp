@@ -126,7 +126,7 @@ void DynamicElementTextItemEditor::apply()
 		else
 		{
 			QUndoStack &us = m_element->diagram()->undoStack();
-			us.beginMacro(tr("Edit element texts"));
+			us.beginMacro(tr("Edit symbol texts"));
 			for (QUndoCommand *quc : undo_list)
 				us.push(quc);
 			us.endMacro();
@@ -168,7 +168,7 @@ void DynamicElementTextItemEditor::setCurrentGroup(ElementTextItemGroup *group)
 
 QUndoCommand *DynamicElementTextItemEditor::associatedUndo() const
 {
-	QUndoCommand *parent_undo = new QUndoCommand(tr("Edit element text"));
+	QUndoCommand *parent_undo = new QUndoCommand(tr("Edit symbol text"));
 	for (DynamicElementTextItem *deti : m_element.data()->dynamicTextItems())
 		m_model->undoForEditedText(deti, parent_undo);
 	
@@ -178,7 +178,7 @@ QUndoCommand *DynamicElementTextItemEditor::associatedUndo() const
 	if(parent_undo->childCount() >= 1)
 	{
 		if(parent_undo->childCount() >= 2)
-			parent_undo->setText(tr("Edit %1 element texts").arg(QString::number(parent_undo->childCount())));
+			parent_undo->setText(tr("Edit %1 symbol texts").arg(QString::number(parent_undo->childCount())));
 		return parent_undo;
 	}
 	else

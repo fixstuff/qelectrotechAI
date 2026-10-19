@@ -250,6 +250,36 @@ TEST_CASE("McpProtocol reports a failed command as an isError result", "[mcp]")
 	      .value(QStringLiteral("text")).toString() == "no diagram editor is open");
 }
 
+TEST_CASE("McpProtocol resolves a legacy tool name through the alias resolver", "[mcp]")
+{
+	const McpProtocol server(QStringLiteral("test-server"), QStringLiteral("1"), QString(),
+				 sampleTools(), stubExecutor,
+				 [](const QString &name) {
+					 return name == QLatin1String("old_echo") ? QStringLiteral("echo") : name;
+				 });
+	bool has_response = false;
+	QJsonObject arguments;
+	arguments[QStringLiteral("x")] = 1;
+	QJsonObject params;
+	params[QStringLiteral("name")] = QStringLiteral("old_echo");
+	params[QStringLiteral("arguments")] = arguments;
+
+	const QJsonObject reply = server.handleJsonRpc(rpc("tools/call", 8, params), has_response).toObject();
+	REQUIRE(!reply.contains(QStringLiteral("error")));
+	const QJsonObject result = reply.value(QStringLiteral("result")).toObject();
+	CHECK(result.value(QStringLiteral("isError")).toBool() == false);
+		//The executor sees the CURRENT name as the action.
+	const QJsonObject echoed = QJsonDocument::fromJson(
+				result.value(QStringLiteral("content")).toArray().at(0).toObject()
+				.value(QStringLiteral("text")).toString().toUtf8()).object();
+	CHECK(echoed.value(QStringLiteral("action")).toString() == "echo");
+
+		//A name the resolver does not know is still unknown.
+	params[QStringLiteral("name")] = QStringLiteral("nope");
+	const QJsonObject unknown = server.handleJsonRpc(rpc("tools/call", 9, params), has_response).toObject();
+	CHECK(unknown.value(QStringLiteral("error")).toObject().value(QStringLiteral("code")).toInt() == -32602);
+}
+
 TEST_CASE("McpProtocol rejects an unknown tool as invalid params", "[mcp]")
 {
 	const McpProtocol server = protocol();

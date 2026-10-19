@@ -121,7 +121,7 @@ QString BOMExportDialog::getBom()
 				if (field_name == "position") {
 					header_name << tr("Position");
 				} else if (field_name == "diagram_position") {
-					header_name << tr("Folio position");
+					header_name << tr("Sheet position");
 				} else if (field_name == "designation_qty") {
 					header_name << tr("Designation quantity", "Special field with name: designation quantity");
 				} else {

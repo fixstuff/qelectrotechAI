@@ -73,11 +73,11 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 	new_value.setValue(cpd.properties());
 
 	QPropertyUndoCommand *undo = new QPropertyUndoCommand(conductor, "properties", old_value, new_value);
-	undo->setText(tr("Edit conductor properties", "undo caption"));
+	undo->setText(tr("Edit wire properties", "undo caption"));
 
 	if (!conductor->relatedPotentialConductors().isEmpty() && cpd.applyAll())
 	{
-		undo->setText(tr("Edit the properties of several conductors", "undo caption"));
+		undo->setText(tr("Edit the properties of several wires", "undo caption"));
 
 		foreach (Conductor *potential_conductor, conductor->relatedPotentialConductors())
 		{

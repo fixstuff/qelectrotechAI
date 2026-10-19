@@ -54,8 +54,8 @@ DiagramView::DiagramView(Diagram *diagram, QWidget *parent) :
 	setInteractive(true);
 
 	QString whatsthis = tr(
-		"In this area you conceive your diagrams by adding elements"
-		" and conductors between their terminals."
+		"In this area you conceive your diagrams by adding symbols"
+		" and wires between their terminals."
 		" You may also add independent texts.",
 		"\"What's this?\" tip"
 	);
@@ -122,7 +122,7 @@ DiagramView::DiagramView(Diagram *diagram, QWidget *parent) :
 
 			// prepare a color dialog showing the initial conductor color
 		QColorDialog *color_dialog = new QColorDialog(this);
-		color_dialog->setWindowTitle(tr("Choose the new color for this conductor"));
+		color_dialog->setWindowTitle(tr("Choose the new color for this wire"));
 #ifdef Q_OS_MACOS
 		color_dialog -> setWindowFlags(Qt::Sheet);
 #endif
@@ -141,7 +141,7 @@ DiagramView::DiagramView(Diagram *diagram, QWidget *parent) :
 				new_value.setValue(initial_properties);
 
 				QPropertyUndoCommand *undo = new QPropertyUndoCommand(edited_conductor, "properties", old_value, new_value);
-				undo->setText(tr("Edit conductor properties", "undo caption"));
+				undo->setText(tr("Edit wire properties", "undo caption"));
 				m_diagram->undoStack().push(undo);
 			}
 		}

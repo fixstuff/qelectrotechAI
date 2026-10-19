@@ -36,22 +36,24 @@ QString instructions()
 	return QStringLiteral(
 		"You are driving a live QElectroTech electrical schematic editor. "
 		"Every tool acts on the projects the user has open right now, on the "
-		"GUI thread, and every change lands on the folio's undo stack.\n\n"
-		"Workflow this channel is built for: you do project and folio setup "
+		"GUI thread, and every change lands on the sheet's undo stack.\n\n"
+		"Workflow this channel is built for: you do project and sheet setup "
 		"and place the symbols, the user moves them and draws the wires, then "
 		"you come back to label, number and tabulate what they built. "
-		"Start with list_projects, then list_folios and list_elements to see "
-		"what is there; use render_folio to look at a sheet.\n\n"
-		"Rules: wires must not run over components — list_elements gives each "
-		"symbol's bounding_rect and list_conductors gives each wire's path, so "
+		"Start with list_projects, then list_sheets and list_symbols to see "
+		"what is there; use render_sheet to look at a sheet.\n\n"
+		"Rules: wires must not run over components — list_symbols gives each "
+		"symbol's bounding_rect and list_wires gives each wire's path, so "
 		"check for a segment crossing a rectangle rather than eyeballing a "
 		"picture. Find text collisions the same way, from the x/y/width/height "
 		"each text reports. Use batch for anything more than a few commands. "
-		"Link folio-report arrow pairs with link_elements BEFORE drawing any "
-		"conductor between them. Set info.formula (not info.label) for "
-		"position-derived tags such as Q%c%l. There is no delete: to change a "
-		"symbol choice, rebuild into a fresh project. Coordinates are folio "
-		"scene units; add_element snaps to the grid unless told not to.");
+		"Link sheet-reference arrow pairs with link_symbols BEFORE drawing any "
+		"wire between them. Set info.formula (not info.label) for "
+		"position-derived tags such as Q%c%l. What is placed can be removed: "
+		"delete_symbols (with every wire on them), delete_wires, delete_texts, "
+		"delete_tables, delete_images — each all-or-nothing, so an unknown id "
+		"deletes nothing. Coordinates are sheet scene units; add_symbol snaps "
+		"to the grid unless told not to.");
 }
 
 }
@@ -72,7 +74,8 @@ McpServer::McpServer(QObject *parent) :
 				   qWarning() << "McpServer:" << action << "failed:" << error;
 			   }
 			   return ok;
-		   })
+		   },
+		   &AiCommands::canonicalAction)
 {
 	connect(m_server, &QTcpServer::newConnection,
 		this, &McpServer::onNewConnection);

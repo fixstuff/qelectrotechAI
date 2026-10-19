@@ -11,13 +11,13 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Edit conductor properties</string>
+   <string>Edit wire properties</string>
   </property>
   <layout class="QVBoxLayout" name="main_layout">
    <item>
     <widget class="QCheckBox" name="m_apply_all_cb">
      <property name="text">
-      <string>Apply properties to all conductors of this potential</string>
+      <string>Apply properties to all wires of this potential</string>
      </property>
      <property name="checked">
       <bool>true</bool>

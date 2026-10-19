@@ -23,6 +23,8 @@
 #include "autoNum/numerotationcontext.h"
 #include "autoNum/numerotationcontextcommands.h"
 #include "diagram.h"
+#include "qetgraphicsitem/ViewItem/qetgraphicstableitem.h"
+#include "qetgraphicsitem/element.h"
 #include "qetapp.h"
 #include "qetmessagebox.h"
 #include "qetresult.h"
@@ -37,6 +39,7 @@
 
 #include <QHash>
 #include <QTimer>
+#include <QUuid>
 #include <QtConcurrentRun>
 #include <QtDebug>
 #include <utility>
@@ -1169,9 +1172,20 @@ ElementsLocation QETProject::importElement(ElementsLocation &location)
 			return existing_location;
 		}
 
-		ImportElementDialog ied;
-		if (ied.exec() == QDialog::Accepted) {
-			QET::Action action = ied.action();
+			//A scripted import (the AI channel) decides in advance; a
+			//drag-and-drop asks the user.
+		bool decided = m_import_conflict_action >= 0;
+		QET::Action action = QET::Abort;
+		if (decided) {
+			action = static_cast<QET::Action>(m_import_conflict_action);
+		} else {
+			ImportElementDialog ied;
+			if (ied.exec() == QDialog::Accepted) {
+				action = ied.action();
+				decided = true;
+			}
+		}
+		if (decided) {
 
 			//Use the exisiting element
 			if (action == QET::Ignore) {
@@ -1333,7 +1347,216 @@ Diagram *QETProject::addNewDiagram(int pos)
 
 	addDiagram(diagram, pos);
 	emit diagramAdded(this, diagram);
+
+		//A sheet inserted before others renumbers them, but the texts
+		//that print a sheet number - cross references, folio reports,
+		//%f/%id labels and wire numbers, the database's sheet positions -
+		//only recompute on projectDiagramsOrderChanged, which a tab move
+		//emits and an insert did not. Every listener rereads the whole
+		//order and ignores the indices, except the panel, for which
+		//(pos, pos) is a no-op move.
+	if (pos >= 0 && pos < m_diagrams_list.size() - 1) {
+		emit projectDiagramsOrderChanged(this, pos, pos);
+	}
 	return(diagram);
+}
+
+/**
+	@brief QETProject::duplicateDiagram
+	Copy a sheet, with its title block, border and every item on it, into a
+	new sheet at position pos (-1 appends).
+
+	Every symbol of the copy gets a NEW uuid. A symbol's uuid is its
+	identity in the project: wires dock to it by uuid, sheet-reference
+	arrows and master/slave links find their partner by it, and a copy
+	carrying the source's uuids makes every link ambiguous. Terminal uuids
+	are left alone - they come from the symbol definition and every
+	instance of a definition shares them; a wire tells its terminal apart
+	by the pair (symbol uuid, terminal uuid).
+
+	A link between two symbols that were both copied is rebuilt between
+	the two copies, so a pair of arrows on one sheet stays a working pair
+	on the new sheet. A link to a symbol on ANOTHER sheet is dropped: the
+	partner is already linked to the original, and a folio report is one
+	to one. Tables are treated the same way; a continuation table whose
+	chain starts on another sheet becomes a table of its own with the
+	chain head's query. dropped_links, when given, receives how many
+	links (symbol or table) were dropped.
+
+	Like adding a sheet, this is not on the undo stack.
+	@param source : the sheet to copy, in this project
+	@param pos : insert position, -1 appends
+	@param dropped_links : out, links to other sheets that were dropped
+	@return the new sheet, or nullptr
+*/
+Diagram *QETProject::duplicateDiagram(Diagram *source, int pos,
+				      int *dropped_links)
+{
+	if (dropped_links) {
+		*dropped_links = 0;
+	}
+	if (isReadOnly() || !source || !m_diagrams_list.contains(source)) {
+		return(nullptr);
+	}
+
+	Diagram *copy = addNewDiagram(pos);
+	if (!copy) {
+		return(nullptr);
+	}
+
+	copy->setTitleBlockTemplate(
+		source->border_and_titleblock.titleBlockTemplateName());
+	copy->border_and_titleblock.importTitleBlock(
+		source->border_and_titleblock.exportTitleBlock());
+	copy->border_and_titleblock.importBorder(
+		source->border_and_titleblock.exportBorder());
+	copy->defaultConductorProperties = source->defaultConductorProperties;
+
+		//Serialize the source with its texts at their real positions
+	for (QGraphicsItem *item : source->items()) {
+		if (Element *elmt = dynamic_cast<Element *>(item)) {
+			source->correctTextPos(elmt);
+		}
+	}
+	QDomDocument document = source->toXml();
+	for (QGraphicsItem *item : source->items()) {
+		if (Element *elmt = dynamic_cast<Element *>(item)) {
+			source->restoreText(elmt);
+		}
+	}
+	QDomElement root = document.documentElement();
+
+		//A fresh identity for every symbol of the copy
+	QHash<QString, QString> new_uuid;
+	const QDomElement elements = root.firstChildElement(QStringLiteral("elements"));
+	for (QDomElement element = elements.firstChildElement(QStringLiteral("element"));
+	     !element.isNull();
+	     element = element.nextSiblingElement(QStringLiteral("element")))
+	{
+		const QString old_uuid = QUuid(element.attribute(QStringLiteral("uuid"))).toString();
+		const QString fresh = QUuid::createUuid().toString();
+		new_uuid.insert(old_uuid, fresh);
+		element.setAttribute(QStringLiteral("uuid"), fresh);
+	}
+
+		//Wires dock to the copies
+	const QDomElement conductors = root.firstChildElement(QStringLiteral("conductors"));
+	for (QDomElement conductor = conductors.firstChildElement(QStringLiteral("conductor"));
+	     !conductor.isNull();
+	     conductor = conductor.nextSiblingElement(QStringLiteral("conductor")))
+	{
+		for (const QString &attribute : {QStringLiteral("element1"), QStringLiteral("element2")})
+		{
+			const QString old_uuid = QUuid(conductor.attribute(attribute)).toString();
+			if (new_uuid.contains(old_uuid)) {
+				conductor.setAttribute(attribute, new_uuid.value(old_uuid));
+			}
+		}
+	}
+
+		//Links inside the sheet follow the copies, links out of it are dropped
+	for (QDomElement element = elements.firstChildElement(QStringLiteral("element"));
+	     !element.isNull();
+	     element = element.nextSiblingElement(QStringLiteral("element")))
+	{
+		QDomElement links = element.firstChildElement(QStringLiteral("links_uuids"));
+		if (links.isNull()) {
+			continue;
+		}
+		QList<QDomElement> outside;
+		for (QDomElement link = links.firstChildElement(QStringLiteral("link_uuid"));
+		     !link.isNull();
+		     link = link.nextSiblingElement(QStringLiteral("link_uuid")))
+		{
+			const QString old_uuid = QUuid(link.attribute(QStringLiteral("uuid"))).toString();
+			if (new_uuid.contains(old_uuid)) {
+				link.setAttribute(QStringLiteral("uuid"), new_uuid.value(old_uuid));
+			} else {
+				outside << link;
+			}
+		}
+		for (QDomElement &link : outside) {
+			links.removeChild(link);
+		}
+		if (dropped_links) {
+			*dropped_links += outside.size();
+		}
+	}
+
+		//Tables, the same way: a new uuid each, a previous table on this
+		//sheet follows the copy. A continuation table whose chain starts
+		//on another sheet would, on the next load, link itself into the
+		//SOURCE chain and take its next-table pointer; instead it becomes
+		//a table of its own carrying the chain head's query.
+	QHash<QString, QetGraphicsTableItem *> source_tables;
+	for (QGraphicsItem *item : source->items()) {
+		if (auto table = dynamic_cast<QetGraphicsTableItem *>(item)) {
+			source_tables.insert(table->uuid().toString(), table);
+		}
+	}
+	QHash<QString, QString> new_table_uuid;
+	const QDomElement tables = root.firstChildElement(QStringLiteral("tables"));
+	for (QDomElement table = tables.firstChildElement(QetGraphicsTableItem::xmlTagName());
+	     !table.isNull();
+	     table = table.nextSiblingElement(QetGraphicsTableItem::xmlTagName()))
+	{
+		const QString old_uuid = QUuid(table.attribute(QStringLiteral("uuid"))).toString();
+		const QString fresh = QUuid::createUuid().toString();
+		new_table_uuid.insert(old_uuid, fresh);
+		table.setAttribute(QStringLiteral("uuid"), fresh);
+	}
+	for (QDomElement table = tables.firstChildElement(QetGraphicsTableItem::xmlTagName());
+	     !table.isNull();
+	     table = table.nextSiblingElement(QetGraphicsTableItem::xmlTagName()))
+	{
+		QDomElement previous = table.firstChildElement(QStringLiteral("previous_table"));
+		if (previous.isNull()) {
+			continue;
+		}
+		const QString old_previous = QUuid(previous.attribute(QStringLiteral("uuid"))).toString();
+		if (new_table_uuid.contains(old_previous)) {
+			previous.setAttribute(QStringLiteral("uuid"), new_table_uuid.value(old_previous));
+			continue;
+		}
+		table.removeChild(previous);
+		const QString old_uuid = new_table_uuid.key(table.attribute(QStringLiteral("uuid")));
+		QPointer<QetGraphicsTableItem> head = source_tables.value(old_uuid);
+		while (head && head->previousTable()) {
+			head = head->previousTable();
+		}
+		if (head)
+		{
+			const QDomElement model = head->toXml(document)
+					.firstChildElement(QStringLiteral("model"));
+			if (!model.isNull()) {
+				table.appendChild(model);
+			}
+		}
+		if (dropped_links) {
+			*dropped_links += 1;
+		}
+	}
+
+	copy->fromXml(root, QPointF(0, 0), false, nullptr);
+
+		//What the project loader does once every item exists: links of
+		//symbols and tables, label and wire text connections, pending
+		//terminal strip items.
+	copy->refreshContents();
+	for (QGraphicsItem *item : copy->items()) {
+		if (Element *elmt = dynamic_cast<Element *>(item)) {
+			copy->restoreText(elmt);
+		}
+	}
+
+		//The copied texts still print what the source's did - its sheet
+		//number in every cross reference. The links are right; the texts
+		//recompute on this signal (see addNewDiagram).
+	const int index = m_diagrams_list.indexOf(copy);
+	emit projectDiagramsOrderChanged(this, index, index);
+
+	setModified(true);
+	return(copy);
 }
 
 /**
@@ -1513,7 +1736,7 @@ void QETProject::readDiagramsXml(QDomDocument &xml_project)
 		dlgWaiting -> show();
 		dlgWaiting -> setTitle(tr("<p align=\"center\">"
 					  "<b>Opening the project ...</b><br/>"
-					  "Creation of folios"
+					  "Creation of sheets"
 					  "</p>"));
 	}
 

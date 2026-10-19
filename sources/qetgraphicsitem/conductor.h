@@ -21,6 +21,7 @@
 #include "../conductorproperties.h"
 
 #include <QGraphicsPathItem>
+#include <QPointer>
 
 class ConductorProfile;
 class ConductorSegmentProfile;
@@ -64,8 +65,14 @@ class Conductor : public QGraphicsObject
 		enum { Type = UserType + 1001 };
 		enum Highlight { None, Normal, Alert };
 
-		Terminal *terminal1;
-		Terminal *terminal2;
+			//QPointer, not a raw pointer: a wire removed from the sheet but
+			//kept alive by an undo command can outlive the symbol it was
+			//attached to. When it is finally destroyed it must not touch the
+			//dead terminal (segfault in Terminal::removeConductor, 2026-09-07).
+			//Terminal is a QGraphicsObject, so these null themselves when the
+			//terminal goes away; everything else reads them as before.
+		QPointer<Terminal> terminal1;
+		QPointer<Terminal> terminal2;
 	
 	public:
 		/**
@@ -122,6 +129,9 @@ class Conductor : public QGraphicsObject
 		ConductorProfile profile(Qt::Corner) const;
 		void setProfiles(const ConductorProfilesGroup &);
 		ConductorProfilesGroup profiles() const;
+		Qt::Corner pathType() const;
+		QList<QPointF> pathPoints() const;
+		bool setPathPoints(const QList<QPointF> &points, QString *error = nullptr);
 		void calculateTextItemPosition();
 		virtual Highlight highlight() const;
 		virtual void setHighlighted(Highlight);

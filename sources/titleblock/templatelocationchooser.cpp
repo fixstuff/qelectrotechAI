@@ -103,7 +103,7 @@ void TitleBlockTemplateLocationChooser::init()
 	
 	form_layout_ = new QFormLayout();
 	form_layout_ -> addRow(
-				tr("Parent collection","used in save as form"),
+				tr("Parent library","used in save as form"),
 				collections_);
 	form_layout_ -> addRow(
 				tr("Existing template","used in save as form"),

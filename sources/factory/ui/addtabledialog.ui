@@ -30,7 +30,7 @@
           <bool>true</bool>
          </property>
          <property name="text">
-          <string>Adjust the size of the table to the folio</string>
+          <string>Adjust the size of the table to the sheet</string>
          </property>
          <property name="checked">
           <bool>true</bool>
@@ -43,7 +43,7 @@
           <bool>true</bool>
          </property>
          <property name="text">
-          <string>Add new folio and table if necessary.</string>
+          <string>Add new sheet and table if necessary.</string>
          </property>
          <property name="checked">
           <bool>true</bool>
