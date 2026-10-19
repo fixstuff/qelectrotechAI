@@ -24,6 +24,8 @@
 
 class Conductor;
 class Diagram;
+class TitleBlockProperties;
+class BorderProperties;
 class Element;
 class QETProject;
 class Terminal;
@@ -89,6 +91,10 @@ class AiCommands
 		static QJsonObject folioToJson(Diagram *diagram);
 
 			//Shared helpers
+		static bool applySheetFields(TitleBlockProperties &title_block,
+					     BorderProperties &border,
+					     const QJsonObject &command,
+					     QString &error);
 		static bool applyFolioProperties(Diagram *diagram,
 						 const QJsonObject &command,
 						 QString &error);

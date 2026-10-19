@@ -1000,6 +1000,53 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		return true;
 	}
 
+		//What a NEW sheet starts with: the project's default title block,
+		//grid and wire properties (and the project's title). Fields given
+		//are set, the same fields add_sheet takes; the reply is the current
+		//defaults. Not undoable, like the editor's project properties.
+	if (action == QStringLiteral("project_defaults"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		TitleBlockProperties title_block = project->defaultTitleBlockProperties();
+		BorderProperties border = project->defaultBorderProperties();
+		if (!applySheetFields(title_block, border, command, error)) {
+			return false;
+		}
+		ConductorProperties wire = project->defaultConductorProperties();
+		QString value;
+		bool wire_changed = false;
+		if (takeString(command, QStringLiteral("wire_color"), value)) { wire.m_wire_color = value; wire_changed = true; }
+		if (takeString(command, QStringLiteral("wire_section"), value)) { wire.m_wire_section = value; wire_changed = true; }
+		if (takeString(command, QStringLiteral("wire_text"), value)) { wire.text = value; wire_changed = true; }
+		if (title_block != project->defaultTitleBlockProperties()) project->setDefaultTitleBlockProperties(title_block);
+		if (border != project->defaultBorderProperties()) project->setDefaultBorderProperties(border);
+		if (wire_changed) project->setDefaultConductorProperties(wire);
+		if (takeString(command, QStringLiteral("project_title"), value)) project->setTitle(value);
+
+		const TitleBlockProperties now = project->defaultTitleBlockProperties();
+		const BorderProperties grid = project->defaultBorderProperties();
+		const ConductorProperties w = project->defaultConductorProperties();
+		result[QStringLiteral("project_title")] = project->title();
+		result[QStringLiteral("author")] = now.author;
+		result[QStringLiteral("title")] = now.title;
+		result[QStringLiteral("filename")] = now.filename;
+		result[QStringLiteral("plant")] = now.plant;
+		result[QStringLiteral("locmach")] = now.locmach;
+		result[QStringLiteral("indexrev")] = now.indexrev;
+		result[QStringLiteral("sheet_label")] = now.folio;
+		result[QStringLiteral("columns")] = grid.columns_count;
+		result[QStringLiteral("columns_width")] = grid.columns_width;
+		result[QStringLiteral("rows")] = grid.rows_count;
+		result[QStringLiteral("rows_height")] = grid.rows_height;
+		result[QStringLiteral("wire_color")] = w.m_wire_color;
+		result[QStringLiteral("wire_section")] = w.m_wire_section;
+		result[QStringLiteral("wire_text")] = w.text;
+		return true;
+	}
+
 	if (action == QStringLiteral("set_sheet"))
 	{
 		Diagram *diagram = resolveDiagram(command, error);
@@ -4957,7 +5004,28 @@ bool AiCommands::applyFolioProperties(Diagram *diagram,
 		error = QStringLiteral("no sheet");
 		return false;
 	}
+	BorderProperties border = diagram->border_and_titleblock.exportBorder();
+	TitleBlockProperties title_block = diagram->border_and_titleblock.exportTitleBlock();
+	if (!applySheetFields(title_block, border, command, error)) {
+		return false;
+	}
+	diagram->border_and_titleblock.importBorder(border);
+	diagram->border_and_titleblock.importTitleBlock(title_block);
+	return true;
+}
 
+/**
+	@brief AiCommands::applySheetFields
+	The title block and grid fields of a sheet command, applied to property
+	objects - shared by a sheet (add_sheet, set_sheet, duplicate_sheet) and
+	by the project's defaults for new sheets (project_defaults), so both
+	read the same fields the same way.
+*/
+bool AiCommands::applySheetFields(TitleBlockProperties &properties,
+				  BorderProperties &border,
+				  const QJsonObject &command,
+				  QString &error)
+{
 		//ANSI sheet presets, landscape. The grid is chosen so the printed
 		//sheet — grid plus QET's 10 px margin and 60 px title block — has
 		//the paper's proportions at about 80 px per inch, so text prints the
@@ -4983,13 +5051,12 @@ bool AiCommands::applyFolioProperties(Diagram *diagram,
 			return false;
 		}
 		const Preset preset = presets.value(key);
-		diagram->border_and_titleblock.setColumnsCount(preset.columns);
-		diagram->border_and_titleblock.setColumnsWidth(preset.column_width);
-		diagram->border_and_titleblock.setRowsCount(preset.rows);
-		diagram->border_and_titleblock.setRowsHeight(preset.row_height);
+		border.columns_count = preset.columns;
+		border.columns_width = preset.column_width;
+		border.rows_count = preset.rows;
+		border.rows_height = preset.row_height;
 	}
 
-	TitleBlockProperties properties = diagram->border_and_titleblock.exportTitleBlock();
 	QString value;
 	if (takeString(command, QStringLiteral("title"), value)) {
 		properties.title = value;
@@ -5020,23 +5087,18 @@ bool AiCommands::applyFolioProperties(Diagram *diagram,
 			properties.date = QDate::fromString(value, Qt::ISODate);
 		}
 	}
-	diagram->border_and_titleblock.importTitleBlock(properties);
 
 	if (command.contains(QStringLiteral("rows"))) {
-		diagram->border_and_titleblock.setRowsCount(
-					command.value(QStringLiteral("rows")).toInt());
+		border.rows_count = command.value(QStringLiteral("rows")).toInt();
 	}
 	if (command.contains(QStringLiteral("columns"))) {
-		diagram->border_and_titleblock.setColumnsCount(
-					command.value(QStringLiteral("columns")).toInt());
+		border.columns_count = command.value(QStringLiteral("columns")).toInt();
 	}
 	if (command.contains(QStringLiteral("rows_height"))) {
-		diagram->border_and_titleblock.setRowsHeight(
-					command.value(QStringLiteral("rows_height")).toDouble());
+		border.rows_height = command.value(QStringLiteral("rows_height")).toDouble();
 	}
 	if (command.contains(QStringLiteral("columns_width"))) {
-		diagram->border_and_titleblock.setColumnsWidth(
-					command.value(QStringLiteral("columns_width")).toDouble());
+		border.columns_width = command.value(QStringLiteral("columns_width")).toDouble();
 	}
 	return true;
 }
@@ -5312,6 +5374,19 @@ QJsonArray AiCommands::toolSpecs()
 		"the same call. Returns the sheet with its index and grid geometry.",
 		joined(QList<FieldSpec>{projectField(),
 		 {"index", "integer", "insert position; default: append at the end"}},
+		 titleBlockFields()));
+
+	tools << toolSpec("project_defaults",
+		"What a NEW sheet starts with: the project's default title block, grid "
+		"and wire properties, and the project's title. Fields given are set "
+		"(the same title block and grid fields add_sheet takes, size presets "
+		"included); the reply is always the current defaults. Existing sheets "
+		"are not touched. Not undoable, like the editor's project properties.",
+		joined(QList<FieldSpec>{projectField(),
+		 {"project_title", "string", "the project's own title"},
+		 {"wire_color", "string", "default wire colour for new wires"},
+		 {"wire_section", "string", "default wire cross-section, e.g. 0.75 mm²"},
+		 {"wire_text", "string", "default text of a new, unnumbered wire"}},
 		 titleBlockFields()));
 
 	tools << toolSpec("set_sheet",
