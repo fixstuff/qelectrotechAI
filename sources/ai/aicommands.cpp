@@ -19,6 +19,7 @@
 
 #include "../ElementsCollection/elementslocation.h"
 #include "../QPropertyUndoCommand/qpropertyundocommand.h"
+#include "../autoNum/wirerenumber.h"
 #include "../conductorautonumerotation.h"
 #include "../conductorprofile.h"
 #include "../conductorproperties.h"
@@ -2904,6 +2905,74 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		return true;
 	}
 
+		//Renumber the whole project (or some sheets) in one numbering
+		//style: wirerenumber is the one engine, shared with the editor's
+		//Renumber wires dialog. Without apply it only previews.
+	if (action == QStringLiteral("renumber_wires"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		QString key = QStringLiteral("potential");
+		takeString(command, QStringLiteral("style"), key);
+		wirerenumber::Style style = wirerenumber::preset(key);
+		if (style.key.isEmpty())
+		{
+			QStringList keys;
+			for (const auto &p : wirerenumber::presets()) keys << p.key;
+			error = QStringLiteral("unknown style \"%1\"; one of %2").arg(key, keys.join(", "));
+			return false;
+		}
+		QString text;
+		if (takeString(command, QStringLiteral("pattern"), text)) {
+			style.pattern = text;
+			if (style.key == QLatin1String("io")) style.io_rules.clear();
+		}
+		if (takeString(command, QStringLiteral("fallback"), text)) {
+			style.fallback = text;
+		}
+		QList<int> sheets;
+		for (const QJsonValue &v : command.value(QStringLiteral("sheets")).toArray()) {
+			sheets << v.toInt();
+		}
+
+		const wirerenumber::Plan plan = wirerenumber::plan(project, style, sheets);
+		if (!plan.error.isEmpty()) {
+			error = plan.error;
+			return false;
+		}
+		QJsonArray rows;
+		int changing = 0, kept = 0;
+		for (const auto &change : plan.changes)
+		{
+			QJsonObject row;
+			row[QStringLiteral("old")] = change.old_text;
+			row[QStringLiteral("new")] = change.new_text;
+			row[QStringLiteral("at")] = change.at;
+			row[QStringLiteral("from")] = change.from;
+			row[QStringLiteral("wires")] = change.conductors.size();
+			if (!change.kept.isEmpty()) {
+				row[QStringLiteral("kept")] = change.kept;
+				++kept;
+			} else if (change.new_text != change.old_text) {
+				++changing;
+			}
+			rows << row;
+		}
+		result[QStringLiteral("style")] = style.key;
+		result[QStringLiteral("pattern")] = style.pattern;
+		result[QStringLiteral("potentials")] = plan.changes.size();
+		result[QStringLiteral("changing")] = changing;
+		result[QStringLiteral("kept")] = kept;
+		result[QStringLiteral("duplicates")] = QJsonArray::fromStringList(plan.duplicates);
+		result[QStringLiteral("changes")] = rows;
+		if (command.value(QStringLiteral("apply")).toBool(false)) {
+			result[QStringLiteral("applied")] = wirerenumber::apply(project, plan);
+		}
+		return true;
+	}
+
 	if (action == QStringLiteral("autonum_wires"))
 	{
 		QETProject *project = resolveProject(command, error);
@@ -4922,6 +4991,16 @@ QJsonObject arrayOfStrings()
 	return extra;
 }
 
+QJsonObject arrayOfIntegers()
+{
+	QJsonObject item;
+	item[QStringLiteral("type")] = QStringLiteral("integer");
+	QJsonObject extra;
+	extra[QStringLiteral("items")] = item;
+	extra[QStringLiteral("minItems")] = 1;
+	return extra;
+}
+
 	//One end of a wire: {element, terminal | terminal_name}
 QJsonObject terminalEnd()
 {
@@ -5524,6 +5603,24 @@ QJsonArray AiCommands::toolSpecs()
 		 {"text_size", "integer", "point size of this wire's number (default 9)"},
 		 {"formula", "string", "numbering formula for this wire"}},
 		 conductorPropertyFields()));
+
+	tools << toolSpec("renumber_wires",
+		"Renumber every wire in one numbering STYLE, one number per potential, as "
+		"ONE undo step - or, without apply, only preview it. Styles: potential "
+		"(W{n:4}, the whole run in drawing order), sheet (W{sheet}{sn:2}), grid "
+		"({sheet}-{column}.{cn}), io (Input nn -> W2nn, Output nn -> W3nn, others "
+		"W1{sn:2}), custom (give pattern). Template tokens: {n} run counter, {sn} "
+		"counter within the sheet, {cn} within the grid column, {sheet}, {column}, "
+		"{row}, {m} (I/O number); ':k' zero-pads. Left alone: potentials with a "
+		"frozen label, texts that are names not numbers (24V, 0V, PE), and "
+		"potentials that leave the sheets in scope. The reply lists every "
+		"potential old -> new, and any number given twice in duplicates.",
+		{projectField(),
+		 {"style", "string", "potential | sheet | grid | io | custom (default potential)"},
+		 {"pattern", "string", "template replacing the style's (what custom is for)"},
+		 {"fallback", "string", "io style: template for potentials no I/O rule matches"},
+		 {"sheets", "array", "0-based sheet indexes in scope; default every sheet", false, arrayOfIntegers()},
+		 {"apply", "boolean", "apply the renumber (default false: preview only)"}});
 
 	tools << toolSpec("autonum_wires",
 		"Number every wire of a project or sheet, once per potential. Uses the "

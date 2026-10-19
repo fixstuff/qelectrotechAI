@@ -26,6 +26,17 @@ Not on the undo stack (same as `add_sheet`/`delete_sheet`). A terminal strip ite
 
 The new test was run first against the 2026-10-05 binary: 9 of 10 checks fail there (the tenth has nothing to check without links).
 
+## Done 2026-10-19, third pass (branch `wire-renumber`) - item 3
+
+| What | Where | Proof |
+|---|---|---|
+| Wire numbering by STYLE, whole project or one sheet, preview then ONE undo step | `autoNum/wirerenumber.{h,cpp}`: presets potential `W{n:4}` · sheet `W{sheet}{sn:2}` · grid `{sheet}-{column}.{cn}` · io (`Input n` -> `W2nn`, `Output n` -> `W3nn`, others `W1{sn:2}`) · custom template. Potentials from QET's own walk; locked labels, names (24V/0V/PE/EDM-1) and potentials leaving the scope are kept; a counter that outgrows its padding (`W4100` = sheet 41?) is refused | `tests/mcp/renumber_wires_check.py`, 14 checks on a sample sheet; on a sheet whose junctions are still `simple` the junction check FAILS (one dot, three numbers) - that is the check biting, and why junctions had to change |
+| Project > Renumber wires... dialog | `autoNum/ui/wirerenumberdialog.{h,cpp}`, menu in `qetdiagrameditor.cpp`: style selector, template, fallback, scope, preview table, Apply | builds; the dialog itself has NOT been seen or clicked (modal, test instances run off-screen) |
+| Channel `renumber_wires(style, pattern, fallback, sheets, apply)` | `ai/aicommands.cpp`, same engine | same test |
+| Junction dots are ONE point (item 9, for the drawing library that uses them) | the symbol library's generator now writes junctions as `link_type="terminal"`, which QET's walk already joins (`relatedPotentialTerminal`); no QET code change | QET's own `--export-nets`: a sample sheet went from 118 fragments to 57 real connections |
+
+Not done from item 3's list: applying a supplied old -> new MAP (needs a way to name a potential that two sheets both call W101; the per-sheet key would be "sheet:number").
+
 ## Gaps, in the order I would build them
 
 3. **Wire numbering STYLE SELECTOR + whole-project renumber** (requested 2026-10-19). Design agreed; presets confirmed 2026-10-19 as listed below:
@@ -34,6 +45,9 @@ The new test was run first against the 2026-10-05 binary: 9 of 10 checks fail th
    - **Channel action** `renumber_wires(style, preview)` with the same semantics.
    - Sheets already numbered W2nn/W3nn (the I/O-point preset) keep that until this exists.
 
+   - **Implementation decisions (recorded 2026-10-19 before building):**
+     every preset is a numbering TEMPLATE over a potential: `W{n:4}` (by potential, project order) · `W{sheet}{sn:2}` (per sheet) · `{sheet}-{column}.{cn}` (sheet + grid column) · I/O point = the number comes from the terminal the potential lands on (`Input nn` → `W2nn`, `Output nn` → `W3nn`), a fallback template for the rest · custom = any template. Tokens: `{n}` project counter, `{sn}` counter within the sheet, `{cn}` counter within the grid column, `{sheet}`, `{column}`, `{row}`, `:k` = zero-pad to k digits. Potentials come from QET's own walk (`Conductor::relatedPotentialConductors(true)`), ordered by first sheet, then row, then x of their top-left landing. KEPT unchanged: a potential with any frozen wire label (QET's own lock), and a potential whose text is a NAME rather than a number (anything not matching `^([A-Z]{0,3}\d+|\d+-\d+(\.\d+)?)$`, so 24V/0V/PE stay). Applied as ONE undo step of `QPropertyUndoCommand`s on each wire's properties, text set and formula CLEARED (a wire with a formula recomputes its text from it). A `sheets` scope limits which potentials are touched. Deviation from the list above: "custom" is a template, not a QET autonum rule — a QET rule carries a running counter in the project and cannot be previewed without advancing it; templates are deterministic and previewable.
+   - **Prerequisite (item 9):** junction symbols must be `link_type="terminal"` so QET's own walk treats a junction dot as one point; otherwise one connection gets several numbers.
    Underneath it, today's gap: `autonum_wires` numbers once per potential using `ConductorAutoNumerotation` (undoable, `conductorautonumerotation.cpp:97-144`) but cannot renumber already-numbered wires in a chosen order, and cannot pick or define the sheet's numbering rule (`Diagram::setConductorsAutonumName`, `QETProject::setCurrentConductorAutoNum`). A project's own scheme (e.g. W0001… by potential, banks named) can live in its scripts and a numbering file, so the same action should also accept a **supplied map** (potential → number) and apply it deterministically, not invent numbers.
 4. **Component labeling STYLE SELECTOR + whole-project relabel** (requested 2026-10-19) — the same shape as item 3, for device tags, and built on the same preview/apply/undo machinery:
    - **Selector**, presets (confirmed 2026-10-19, as listed): TYPE + 2-digit machine-wide number `CB05`, `K03`, `SW12` (letters only for parts of one physical package) · per sheet `K501…` (type + sheet + counter) · sheet + grid position `-K5.12` (EPLAN-style) · IEC 81346 with plant/location `=A1+PNL-K03` · custom = any rule from QET's element autonumbering editor.
