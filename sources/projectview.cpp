@@ -516,6 +516,32 @@ void ProjectView::moveDiagramDown(Diagram *diagram) {
 	moveDiagramDown(findDiagram(diagram));
 }
 
+/**
+	@brief ProjectView::moveDiagram
+	Move a sheet straight to position, the way dragging its tab does: the
+	tab moves and tabMoved() reorders the project. tabMoved() is reached
+	through a QUEUED connection, so the project order would only change on
+	the next pass of the event loop; the posted call is delivered here, so
+	the project is in its new order when this returns.
+	@param diagram : the sheet to move
+	@param position : its new 0-based index
+	@return false when the sheet is not in this view or position is out of range
+*/
+bool ProjectView::moveDiagram(Diagram *diagram, int position)
+{
+	DiagramView *diagram_view = findDiagram(diagram);
+	if (!diagram_view || position < 0 || position >= m_diagram_ids.count()) {
+		return false;
+	}
+	const int from = m_diagram_ids.key(diagram_view);
+	if (from != position)
+	{
+		m_tab->tabBar()->moveTab(from, position);
+		QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
+	}
+	return true;
+}
+
 /*
 	Deplace le schema diagram_view vers le haut / la gauche en position 0
 */

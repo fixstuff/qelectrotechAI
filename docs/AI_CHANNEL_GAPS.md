@@ -15,11 +15,19 @@ by what the current drawing work actually needs.
 
 Not on the undo stack (same as `add_sheet`/`delete_sheet`). A terminal strip item on a copied sheet is a second drawing of the same project-level strip, as a copy should be.
 
+## Done 2026-10-19, second pass (branch `sheet-text-links`)
+
+| What | Where | Proof |
+|---|---|---|
+| `set_text` and `move_table` really move | `moveWithUndo()` in `ai/aicommands.cpp`: `MoveGraphicsItemCommand` is built for a drag, so its first redo only records a move the user already made; the channel now moves the item first. Before, nothing moved and undo sent the item the reverse way (a text at (50,750) went to (-50,710)) | `tests/mcp/sheet_text_links_check.py` |
+| `move_sheet` | `ProjectView::moveDiagram(diagram, position)`: moves the tab, then delivers the queued `tabMoved()` at once so the project order is final when the call returns; cross references follow (the moved sheet's arrows print its new number) | same test |
+| `list_symbols` reports `link_type` and `links` (partner uuid, label, sheet) | `elementToJson`; link types in plain words (`next_sheet_arrow`, `previous_sheet_arrow`, `master`, `slave`, …) | same test: the reported links equal the saved file's `<links_uuids>` for all 180 linked symbols |
+| One lookup for "the view showing this project" | `projectViewFor()`, used by `close_project`, `delete_sheet`, `move_sheet` | the duplicate_sheet checks still pass (14/14, 5/5) |
+
+The new test was run first against the 2026-10-05 binary: 9 of 10 checks fail there (the tenth has nothing to check without links).
+
 ## Gaps, in the order I would build them
 
-0. **BUG: `set_text` ignores `x`/`y`** (found 2026-10-19): with or without a new `text`, the reply returns the text at its old position and nothing moves. Workaround: `delete_texts` + `add_text`. Code at `ai/aicommands.cpp:1653` (shared with `delete_texts`).
-1. **`move_sheet`** — reorder sheets. Must go through `ProjectView::moveDiagramUp/Down` (`projectview.cpp:480-510`), not `QETProject::diagramOrderChanged`, which moves the list but not the tab. Not undoable in the GUI either.
-2. **`list_symbols` reports links** — which arrow/master each symbol is linked to. Open since 2026-09-12; without it a client must parse the `.qet` to know the topology.
 3. **Wire numbering STYLE SELECTOR + whole-project renumber** (requested 2026-10-19). Design agreed; presets confirmed 2026-10-19 as listed below:
    - **Selector** in the autonumbering dock and Project properties, presets: project-wide by potential `W0001…` · per sheet `W501…` (sheet + counter, restarts each sheet) · sheet + grid position `5-12.3` (EPLAN-style source reference) · I/O point `W2nn` = input nn, `W3nn` = output nn · custom = any rule from QET's existing rule editor. Presets are expressed as QET numbering rules where they can be (`NumPartEditorW` parts: unit/ten/hundred with digits, string, folio/idfolio, plant, locmach, element line/column — `autoNum/ui/numparteditorw.cpp:62-88`); the I/O-point style needs a terminal-based part that does not exist yet.
    - **Renumber the whole project** in the chosen style: an old → new preview list first, then applied as ONE undo step; numbered once per potential through the existing `ConductorAutoNumerotation` path (no second numbering mechanism), so a potential that crosses sheets on arrow pairs keeps one number; named potentials (24V, 0V, PE) and wires marked locked keep their names.

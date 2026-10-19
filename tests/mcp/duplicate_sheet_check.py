@@ -21,7 +21,10 @@ def xref_texts(sheet):
     for s in call("list_symbols", {"project": proj, "sheet": sheet})["symbols"]:
         out[s["uuid"]] = sorted(t.get("text","") for t in s.get("texts", []) if re.fullmatch(r"\d+-[A-Z]+\d+", t.get("text","")))
     return out
-later_before = xref_texts(14)
+# a later sheet with cross references, found by title so the check survives sheets being added
+LATER = "Sample Sheet 4"
+later_index = [s["index"] for s in before if s["title"] == LATER][0]
+later_before = xref_texts(later_index)
 d = call("duplicate_sheet", {"project": proj, "sheet": 3, "title": "Sample Sheet 3"})
 print(json.dumps({k: d[k] for k in ("index","title","symbol_count","wire_count","source_symbols","source_wires","dropped_links")}))
 after = call("list_sheets", {"project": proj})["sheets"]
@@ -50,7 +53,7 @@ for sh in (3, 4):
     n = len(r.get("findings", [])); print(f"  sheet {sh} arrow_unlinked findings: {n}")
     if sh == 3: n_src = n
     else: check(n == n_src, "copy has no more unlinked arrows than the source", f"src {n_src} copy {n}")
-later_after = xref_texts(15)
+later_after = xref_texts(later_index + 1)
 ch = [(later_before[u], later_after.get(u)) for u in later_before if later_before[u]]
 moved = all(a and all(int(t.split("-")[0]) == int(b0.split("-")[0]) + 1 for t, b0 in zip(a, b)) for b, a in ch)
 check(ch and moved, "cross-reference texts on a later sheet renumbered +1", str(ch[:3]))

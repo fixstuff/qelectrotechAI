@@ -622,6 +622,45 @@ void putPngBase64(const Paintable &image, QJsonObject &result)
 }
 
 /**
+	Move one item to target as one undo step. MoveGraphicsItemCommand is
+	built for a drag: by the time the editor pushes it the items are
+	already where the user dropped them, so its first redo only records
+	the movement for undo and moves nothing. Pushed on its own it leaves
+	the item where it was - set_text and move_table both did exactly that.
+	So the item is moved here first, then the command records it.
+*/
+void moveWithUndo(Diagram *diagram, const DiagramContent &content,
+		  QGraphicsItem *item, const QPointF &target)
+{
+	const QPointF movement = target - item->pos();
+	item->setPos(target);
+	diagram->undoStack().push(new MoveGraphicsItemCommand(diagram, content, movement));
+}
+
+/**
+	The view (and, through editor, the window) showing project, or nullptr.
+	Sheet removal and reordering go through the view, not the project, so
+	the tabs and the project's sheet list never disagree.
+*/
+ProjectView *projectViewFor(QETProject *project, QETDiagramEditor **editor = nullptr)
+{
+	for (QETDiagramEditor *candidate : QETApp::diagramEditors())
+	{
+		for (ProjectView *view : candidate->openedProjects())
+		{
+			if (view->project() == project)
+			{
+				if (editor) {
+					*editor = candidate;
+				}
+				return view;
+			}
+		}
+	}
+	return nullptr;
+}
+
+/**
 	The channel's vocabulary moved from QET's French-derived words (folio,
 	element, conductor, nomenclature) to sheet, symbol, wire, bom on
 	2026-09-07. Old tool names and field names keep working: this maps them
@@ -889,22 +928,7 @@ bool AiCommands::execute(const QJsonObject &command_in,
 			return false;
 		}
 		QETDiagramEditor *editor = nullptr;
-		ProjectView *project_view = nullptr;
-		for (QETDiagramEditor *candidate : QETApp::diagramEditors())
-		{
-			for (ProjectView *view : candidate->openedProjects())
-			{
-				if (view->project() == project)
-				{
-					editor = candidate;
-					project_view = view;
-					break;
-				}
-			}
-			if (editor) {
-				break;
-			}
-		}
+		ProjectView *project_view = projectViewFor(project, &editor);
 		if (!editor)
 		{
 			error = QStringLiteral("no editor shows this project");
@@ -1768,8 +1792,7 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		{
 			DiagramContent content;
 			content.m_text_fields << item;
-			diagram->undoStack().push(
-				new MoveGraphicsItemCommand(diagram, content, target - item->pos()));
+			moveWithUndo(diagram, content, item, target);
 		}
 		if (command.contains(QStringLiteral("rotation"))) {
 			item->setRotation(command.value(QStringLiteral("rotation")).toDouble());
@@ -1880,8 +1903,7 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		{
 			DiagramContent content;
 			content.m_tables << table;
-			diagram->undoStack().push(
-				new MoveGraphicsItemCommand(diagram, content, target - table->pos()));
+			moveWithUndo(diagram, content, table, target);
 		}
 		result[QStringLiteral("table")] = tableToJson(table);
 		return true;
@@ -3987,20 +4009,7 @@ bool AiCommands::execute(const QJsonObject &command_in,
 			return false;
 		}
 
-		ProjectView *project_view = nullptr;
-		for (QETDiagramEditor *candidate : QETApp::diagramEditors())
-		{
-			for (ProjectView *view : candidate->openedProjects())
-			{
-				if (view->project() == project) {
-					project_view = view;
-					break;
-				}
-			}
-			if (project_view) {
-				break;
-			}
-		}
+		ProjectView *project_view = projectViewFor(project);
 		if (!project_view)
 		{
 			error = QStringLiteral("no editor shows this project");
@@ -4014,6 +4023,50 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		result[QStringLiteral("deleted")] = index;
 		result[QStringLiteral("title")] = title;
 		result[QStringLiteral("remaining")] = project->diagrams().size();
+		return true;
+	}
+
+		//Reorder sheets the way dragging a tab does: through the view, so
+		//the tabs and the project's sheet list stay in step, and the same
+		//tabMoved() path refreshes every sheet-number text. Not undoable,
+		//like the editor's own tab move.
+	if (action == QStringLiteral("move_sheet"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		Diagram *diagram = resolveDiagram(command, error);
+		if (!diagram) {
+			return false;
+		}
+		if (!command.contains(QStringLiteral("to")))
+		{
+			error = QStringLiteral("move_sheet needs to (the new 0-based index)");
+			return false;
+		}
+		const int from = project->diagrams().indexOf(diagram);
+		const int to = command.value(QStringLiteral("to")).toInt(-1);
+		if (to < 0 || to >= project->diagrams().size())
+		{
+			error = QStringLiteral("to %1 is outside 0..%2")
+					.arg(to).arg(project->diagrams().size() - 1);
+			return false;
+		}
+		ProjectView *project_view = projectViewFor(project);
+		if (!project_view)
+		{
+			error = QStringLiteral("no editor shows this project");
+			return false;
+		}
+		if (!project_view->moveDiagram(diagram, to)
+		    || project->diagrams().indexOf(diagram) != to)
+		{
+			error = QStringLiteral("the sheet did not move to %1").arg(to);
+			return false;
+		}
+		result = folioToJson(diagram);
+		result[QStringLiteral("from")] = from;
 		return true;
 	}
 
@@ -4490,6 +4543,36 @@ QJsonObject AiCommands::elementToJson(Element *element)
 		terminals << terminal_object;
 	}
 	object[QStringLiteral("terminals")] = terminals;
+
+		//What this symbol is linked to: the partner of a sheet-reference
+		//arrow (which joins two pins with nothing drawn between them), or
+		//the master / slaves of a coil and its contacts. A client building
+		//nets or a wire list needs this and must not have to read the file.
+	static const QHash<int, QString> link_types = {
+		{Element::Simple, QStringLiteral("none")},
+		{Element::NextReport, QStringLiteral("next_sheet_arrow")},
+		{Element::PreviousReport, QStringLiteral("previous_sheet_arrow")},
+		{Element::Master, QStringLiteral("master")},
+		{Element::Slave, QStringLiteral("slave")},
+		{Element::Terminale, QStringLiteral("terminal")},
+		{Element::Thumbnail, QStringLiteral("thumbnail")},
+		{Element::ConductorDefinition, QStringLiteral("wire_definition")}};
+	object[QStringLiteral("link_type")] =
+			link_types.value(element->linkType(), QStringLiteral("unknown"));
+	QJsonArray links;
+	for (Element *other : element->linkedElements())
+	{
+		QJsonObject link;
+		link[QStringLiteral("uuid")] = other->uuid().toString();
+		link[QStringLiteral("label")] = other->actualLabel();
+		if (Diagram *other_diagram = other->diagram())
+		{
+			link[QStringLiteral("sheet")] =
+					other_diagram->project()->diagrams().indexOf(other_diagram);
+		}
+		links << link;
+	}
+	object[QStringLiteral("links")] = links;
 
 	return object;
 }
@@ -5006,6 +5089,15 @@ QJsonArray AiCommands::toolSpecs()
 		 {"sheet", "integer", "0-based index of the sheet to copy; default: the sheet the user is looking at"},
 		 {"index", "integer", "insert position for the copy; default: right after the source"}},
 		 titleBlockFields()));
+
+	tools << toolSpec("move_sheet",
+		"Move a sheet to a new position, the way dragging its tab does: the "
+		"sheets in between shift by one, and every cross reference, sheet "
+		"number and %f/%id text follows. Not undoable, like the editor's own "
+		"tab move. Returns the sheet with its new index and the old one in from.",
+		{projectField(),
+		 {"sheet", "integer", "0-based index of the sheet to move; default: the sheet the user is looking at"},
+		 {"to", "integer", "its new 0-based index"}});
 
 	tools << toolSpec("delete_sheet",
 		"Delete a sheet from a project — the editor's own Delete-folio. Like "

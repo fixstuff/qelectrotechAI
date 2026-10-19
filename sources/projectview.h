@@ -126,6 +126,7 @@ class ProjectView : public QWidget
 		void moveDiagramUpx100(Diagram *);
 		void moveDiagramDownx100(DiagramView *);
 		void moveDiagramDownx100(Diagram *);
+		bool moveDiagram(Diagram *, int position);
 		void exportProject();
 		QETResult save();
 		QETResult saveAs();
