@@ -20,6 +20,7 @@
 #include "ElementsCollection/elementscollectionwidget.h"
 #include "QWidgetAnimation/qwidgetanimation.h"
 #include "autoNum/ui/autonumberingdockwidget.h"
+#include "autoNum/ui/symbolrenumberdialog.h"
 #include "autoNum/ui/wirerenumberdialog.h"
 #include "conductornumexport.h"
 #include "diagramcommands.h"
@@ -451,6 +452,19 @@ void QETDiagramEditor::setUpActions()
 		}
 	});
 
+		//Recount device tags in their current style (preview, then one undo step)
+	m_renumber_components = new QAction(QET::Icons::EditClear, tr("Renumber components..."), this);
+	connect(m_renumber_components, &QAction::triggered, [this]() {
+		if (ProjectView *current_project = currentProjectView()) {
+			int sheet = -1;
+			if (DiagramView *view = current_project->currentDiagram()) {
+				sheet = current_project->project()->diagrams().indexOf(view->diagram());
+			}
+			SymbolRenumberDialog dialog(current_project->project(), sheet, this);
+			dialog.exec();
+		}
+	});
+
 		//Export nomenclature to CSV
 	m_csv_export = new QAction(QET::Icons::DocumentSpreadsheet, tr("Export to CSV"), this);
 	connect(m_csv_export, &QAction::triggered, [this]() {
@@ -876,6 +890,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_project -> addAction(m_remove_diagram_from_project);
 	menu_project -> addAction(m_clean_project);
 	menu_project -> addAction(m_renumber_wires);
+	menu_project -> addAction(m_renumber_components);
 	menu_project -> addSeparator();
 	menu_project -> addAction(m_add_summary);
 	menu_project -> addAction(m_add_nomenclature);
@@ -1614,6 +1629,7 @@ void QETDiagramEditor::slot_updateActions()
 	m_remove_diagram_from_project -> setEnabled(editable_project);
 	m_clean_project               -> setEnabled(editable_project);
 	m_renumber_wires              -> setEnabled(editable_project);
+	m_renumber_components         -> setEnabled(editable_project);
 	m_add_summary                 -> setEnabled(editable_project);
 	m_add_nomenclature            -> setEnabled(editable_project);
 	m_csv_export                  -> setEnabled(editable_project);

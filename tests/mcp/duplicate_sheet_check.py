@@ -61,4 +61,6 @@ copy_xref = [t for s in cp for t in (x.get("text","") for x in s.get("texts",[])
 check(copy_xref and all(t.startswith("5-") for t in copy_xref), "copy's own arrows point at sheet 5", str(copy_xref[:4]))
 call("render_sheet", {"project": proj, "sheet": 4, "path": PATH.replace(".qet", "_sheet5.png")})
 call("save_project", {"project": proj, "path": PATH.replace(".qet", "_dup.qet")})
+# close it, so stopping the test instance leaves no autosave for an editor to restore
+call("close_project", {"project": proj, "discard": True})
 print("FAILURES:", fails); sys.exit(1 if fails else 0)

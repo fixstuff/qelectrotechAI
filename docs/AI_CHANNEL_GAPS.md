@@ -37,6 +37,17 @@ The new test was run first against the 2026-10-05 binary: 9 of 10 checks fail th
 
 Not done from item 3's list: applying a supplied old -> new MAP (needs a way to name a potential that two sheets both call W101; the per-sheet key would be "sheet:number").
 
+## Done 2026-10-19, fourth pass (branch `component-renumber`) - item 4, renumber part
+
+| What | Where | Proof |
+|---|---|---|
+| Recount device tags in their CURRENT style, preview then ONE undo step | `autoNum/symbolrenumber.{h,cpp}`: a device = everything under one base tag TYPE+NUMBER (sections, coil+contacts, net arrows named after it - "K01 1/L1" follows K01); per type 1..N in drawing order with a selectable SHEET ORDER (section order); padding kept per type; tags not shaped TYPE+NUMBER (FMD-P1, TBPE-1, 24V) untouched; frozen/formula labels kept; a KEEP list for names that only look numbered (voltage banks TB24, TB0V - found when the first preview recounted them); apply REFUSED while any new tag would collide with a device outside the scope; free texts quoting a tag listed, not rewritten | `tests/mcp/renumber_symbols_check.py`, 12 checks |
+| Project > Renumber components... | `autoNum/ui/symbolrenumberdialog.{h,cpp}`: scope, counting order (sheet numbers as printed), type filter, never-renumber list, preview table, Apply disabled on collisions | builds; dialog not yet seen |
+| Channel `renumber_symbols(sheets, order, types, keep, apply)` | `ai/aicommands.cpp` | same test |
+| Tests close their project | `duplicate_sheet*_check.py` | a test instance stopped with a project open left an autosave the next editor restored (twice into the live editor, 2026-10-19) |
+
+Caution for users: the same base tag on two sheets is ONE device. Superseded sheets kept in a project may reuse the current sheets' tags, so scope a recount to the sheets you mean. Still to build for item 4: the STYLE selector (changing formats, e.g. SW1A -> PB01), which needs the type-code table (a draft, questions open).
+
 ## Gaps, in the order I would build them
 
 3. **Wire numbering STYLE SELECTOR + whole-project renumber** (requested 2026-10-19). Design agreed; presets confirmed 2026-10-19 as listed below:

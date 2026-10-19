@@ -19,6 +19,7 @@
 
 #include "../ElementsCollection/elementslocation.h"
 #include "../QPropertyUndoCommand/qpropertyundocommand.h"
+#include "../autoNum/symbolrenumber.h"
 #include "../autoNum/wirerenumber.h"
 #include "../conductorautonumerotation.h"
 #include "../conductorprofile.h"
@@ -2973,6 +2974,70 @@ bool AiCommands::execute(const QJsonObject &command_in,
 		return true;
 	}
 
+		//Recount device tags in their current style (type code and format
+		//kept), per type, in drawing order - symbolrenumber is the one
+		//engine, shared with the editor's Renumber components dialog.
+		//Without apply it only previews; apply is refused while any new
+		//tag would collide with another device's.
+	if (action == QStringLiteral("renumber_symbols"))
+	{
+		QETProject *project = resolveProject(command, error);
+		if (!project) {
+			return false;
+		}
+		QList<int> sheets, order;
+		for (const QJsonValue &v : command.value(QStringLiteral("sheets")).toArray()) sheets << v.toInt();
+		for (const QJsonValue &v : command.value(QStringLiteral("order")).toArray()) order << v.toInt();
+		QStringList types;
+		for (const QJsonValue &v : command.value(QStringLiteral("types")).toArray()) types << v.toString();
+		QStringList keep;
+		for (const QJsonValue &v : command.value(QStringLiteral("keep")).toArray()) keep << v.toString();
+
+		const symbolrenumber::Plan plan = symbolrenumber::plan(project, sheets, order, types, keep);
+		if (!plan.error.isEmpty()) {
+			error = plan.error;
+			return false;
+		}
+		QJsonArray rows;
+		int changing = 0, kept = 0;
+		for (const auto &device : plan.devices)
+		{
+			QJsonObject row;
+			row[QStringLiteral("old")] = device.old_tag;
+			row[QStringLiteral("new")] = device.new_tag;
+			row[QStringLiteral("type")] = device.type;
+			row[QStringLiteral("at")] = device.at;
+			row[QStringLiteral("symbols")] = device.symbols.size();
+			if (!device.mentioned.isEmpty()) {
+				row[QStringLiteral("mentioned_in")] = QJsonArray::fromStringList(device.mentioned);
+			}
+			if (!device.kept.isEmpty()) {
+				row[QStringLiteral("kept")] = device.kept;
+				++kept;
+			} else if (device.new_tag != device.old_tag) {
+				++changing;
+			}
+			rows << row;
+		}
+		result[QStringLiteral("devices")] = plan.devices.size();
+		result[QStringLiteral("changing")] = changing;
+		result[QStringLiteral("kept")] = kept;
+		result[QStringLiteral("duplicates")] = QJsonArray::fromStringList(plan.duplicates);
+		result[QStringLiteral("changes")] = rows;
+		if (command.value(QStringLiteral("apply")).toBool(false))
+		{
+			const int applied = symbolrenumber::apply(project, plan);
+			if (applied < 0)
+			{
+				error = QStringLiteral("not applied: new tags collide with other devices (%1)")
+						.arg(plan.duplicates.join(QStringLiteral(", ")));
+				return false;
+			}
+			result[QStringLiteral("applied")] = applied;
+		}
+		return true;
+	}
+
 	if (action == QStringLiteral("autonum_wires"))
 	{
 		QETProject *project = resolveProject(command, error);
@@ -5620,6 +5685,24 @@ QJsonArray AiCommands::toolSpecs()
 		 {"pattern", "string", "template replacing the style's (what custom is for)"},
 		 {"fallback", "string", "io style: template for potentials no I/O rule matches"},
 		 {"sheets", "array", "0-based sheet indexes in scope; default every sheet", false, arrayOfIntegers()},
+		 {"apply", "boolean", "apply the renumber (default false: preview only)"}});
+
+	tools << toolSpec("renumber_symbols",
+		"Recount device tags in their CURRENT style - type code and zero-padding "
+		"kept, numbers recounted per type in drawing order (sheet order given by "
+		"order, then row, then x) - as ONE undo step, or without apply only "
+		"preview it. A device is everything under one base tag TYPE+NUMBER "
+		"(CB05, SW12A): its sections, coil and contacts, net arrows named after "
+		"it all follow. Tags not shaped like that (FMD-P1, TBPE-1, 24V) are left "
+		"alone, as are frozen and formula labels and devices drawn partly outside "
+		"the sheets in scope. Free texts quoting a tag are listed in "
+		"mentioned_in, not rewritten. Apply is refused while any new tag would "
+		"collide with another device's (duplicates).",
+		{projectField(),
+		 {"sheets", "array", "0-based sheet indexes in scope; default every sheet", false, arrayOfIntegers()},
+		 {"order", "array", "0-based sheet indexes in counting order (a section order); others follow", false, arrayOfIntegers()},
+		 {"types", "array", "only these type codes, e.g. [\"CB\", \"K\"]; default every type", false, arrayOfStrings()},
+		 {"keep", "array", "tags never renumbered - names that only look numbered, e.g. voltage banks [\"TB24\", \"TB0V\"]", false, arrayOfStrings()},
 		 {"apply", "boolean", "apply the renumber (default false: preview only)"}});
 
 	tools << toolSpec("autonum_wires",

@@ -199,6 +199,7 @@ class QETDiagramEditor : public QETMainWindow
 		*m_remove_diagram_from_project,	///< Delete a diagram from the current project
 		*m_clean_project,		///< Clean the content of the current project by removing useless items
 		*m_renumber_wires,		///< Renumber every wire in one numbering style
+		*m_renumber_components,	///< Recount device tags in their current style
 		*m_project_folio_list,		///< Sommaire des schemas
 		*m_csv_export,			///< generate nomenclature
 		*m_add_nomenclature,		///< Add nomenclature graphics item;

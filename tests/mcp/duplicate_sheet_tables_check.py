@@ -44,4 +44,6 @@ check(src_before == src_after, "source tables and chains unchanged")
 cc = [t for t in after if t["sheet"] == "COPY cont"]
 cu = {t["uuid"] for t in cc}
 check(cc and all(t["model"] or t["prev"] in cu for t in cc), "copied continuation is its own head", str(cc))
+# close it, so stopping the test instance leaves no autosave for an editor to restore
+call("close_project", {"project": proj, "discard": True})
 print("FAILURES:", fails); sys.exit(1 if fails else 0)
