@@ -47,6 +47,7 @@ The new test was run first against the 2026-10-05 binary: 9 of 10 checks fail th
 6. **Project defaults** — default title block, border and wire properties for new sheets (`QETProject::setDefault*Properties`, `qetproject.h:128-137`), cross-reference display (`setDefaultXRefProperties`), project properties. Clean setters, not undoable.
 7. **Export** — PDF/BOM/nets/cables from the live project. `cli_export.cpp` already does it headless; the channel only has `render_sheet` (PNG).
 8. **Terminal strips** — full model with undo commands (`TerminalStrip/`), nothing in the channel. Only matters if we move off long all-common symbols for jumpers (decided 2026-09-12).
+9. **Junction dots as ONE node in QET's net walk** (found 2026-10-19 building wire lists): `Conductor::relatedPotentialConductors` and `--export-nets` treat each pin of a junction symbol (n/w/e/s) as a separate terminal, so every connection drawn through a junction dot comes out in pieces. The fix is a declared "all pins common" property on the symbol (the 2026-09-12 "all-common" item), honoured by the potential walk; until then an external wire-list script has to union junction pins itself.
 
 ## Not checked
 
