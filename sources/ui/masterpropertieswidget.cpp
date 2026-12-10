@@ -47,14 +47,14 @@ m_project(nullptr)
 	QSettings settings;
 	if (settings.value("genericpanel/folio", false).toBool()) {
 		list << tr("Thumbnail")
-		<< tr("Label folio")
-		<< tr("Title of folio")
+		<< tr("Label sheet")
+		<< tr("Title of sheet")
 		<< tr("Position");
 	}
 	else {
 		list << tr("Thumbnail")
-		<< tr("N° of folio")
-		<< tr("Title of folio")
+		<< tr("No. of sheet")
+		<< tr("Title of sheet")
 		<< tr("Position");
 	}
 	ui->m_free_tree_widget->setHeaderLabels(list);
@@ -64,7 +64,7 @@ m_project(nullptr)
 	m_link_action   = new QAction(tr("Link the item"), this);
 	m_unlink_action = new QAction(tr("Unlink the item"), this);
 	m_show_qtwi     = new QAction(tr("Show item"), this);
-	m_show_element  = new QAction(tr("Show master element"), this);
+	m_show_element  = new QAction(tr("Show master symbol"), this);
 	m_save_header_state = new QAction(tr("Save the layout"), this);
 
 	connect(ui->m_free_tree_widget, &QTreeWidget::itemDoubleClicked,

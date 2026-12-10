@@ -48,7 +48,7 @@
        <item>
         <widget class="QCheckBox" name="m_zoom_out_beyond_folio">
          <property name="text">
-          <string>Allow unzoom beyond the folio</string>
+          <string>Allow unzoom beyond the sheet</string>
          </property>
         </widget>
        </item>
@@ -166,7 +166,7 @@
        <item row="1" column="0">
         <widget class="QCheckBox" name="m_use_folio_label">
          <property name="text">
-          <string>Use folio numbers instead of their position in the project</string>
+          <string>Use sheet numbers instead of their position in the project</string>
          </property>
         </widget>
        </item>
@@ -243,13 +243,13 @@
      </widget>
      <widget class="QWidget" name="tab_5">
       <attribute name="title">
-       <string>Collections</string>
+       <string>Libraries</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_2">
        <item>
         <widget class="QGroupBox" name="groupBox_5">
          <property name="title">
-          <string>Access the collections</string>
+          <string>Access the libraries</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
@@ -261,7 +261,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_7">
             <property name="text">
-             <string>Common collection directory</string>
+             <string>Common library directory</string>
             </property>
            </widget>
           </item>
@@ -282,7 +282,7 @@
           <item row="2" column="0">
            <widget class="QLabel" name="label_16">
             <property name="text">
-             <string>Company collection directory</string>
+             <string>Company library directory</string>
             </property>
            </widget>
           </item>
@@ -324,7 +324,7 @@
           <item row="4" column="0">
            <widget class="QLabel" name="label_8">
             <property name="text">
-             <string>User collection directory</string>
+             <string>User library directory</string>
             </property>
            </widget>
           </item>
@@ -366,7 +366,7 @@
           <item row="6" column="1">
            <widget class="QLabel" name="label_9">
             <property name="text">
-             <string>(Reload the elements collections to apply the changes)</string>
+             <string>(Reload the symbol libraries to apply the changes)</string>
             </property>
            </widget>
           </item>
@@ -397,7 +397,7 @@
        <item>
         <widget class="QGroupBox" name="groupBox_3">
          <property name="title">
-          <string>Elements management</string>
+          <string>Symbols management</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
@@ -406,14 +406,14 @@
           <item>
            <widget class="QCheckBox" name="m_highlight_integrated_elements">
             <property name="text">
-             <string>Highlight freshly integrated elements in the panel</string>
+             <string>Highlight freshly integrated symbols in the panel</string>
             </property>
            </widget>
           </item>
           <item>
            <widget class="QLabel" name="label_4">
             <property name="text">
-             <string>Element may include information about its authors, license, or other useful information. Specify the default value of this textfield for new elements below:</string>
+             <string>Symbol may include information about its authors, license, or other useful information. Specify the default value of this textfield for new symbols below:</string>
             </property>
             <property name="scaledContents">
              <bool>false</bool>
@@ -565,7 +565,7 @@
        <item>
         <widget class="QGroupBox" name="groupBox_6">
          <property name="title">
-          <string>Elements texts</string>
+          <string>Symbols texts</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_4">
           <item row="2" column="2">
@@ -1108,7 +1108,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_20">
             <property name="text">
-             <string>Point-size in element-editor: 1 - 5</string>
+             <string>Point-size in symbol-editor: 1 - 5</string>
             </property>
            </widget>
           </item>
@@ -1140,7 +1140,7 @@
          <item>
           <widget class="QLabel" name="label_1">
            <property name="text">
-            <string>Max. parts in Element Editor List</string>
+            <string>Max. parts in Symbol Editor List</string>
            </property>
           </widget>
          </item>

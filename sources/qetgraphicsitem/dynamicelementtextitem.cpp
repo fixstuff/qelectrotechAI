@@ -52,7 +52,7 @@ DynamicElementTextItem::DynamicElementTextItem(Element *parent_element) :
 		if(this->m_parent_element && this->m_parent_element->diagram())
 		{
 			QUndoCommand *undo = new QPropertyUndoCommand(this, "text", old_str, new_str);
-			undo->setText(tr("Edit an element text"));
+			undo->setText(tr("Edit a symbol text"));
 			this->m_parent_element->diagram()->undoStack().push(undo);
 		}
 	});
@@ -280,8 +280,12 @@ Element *DynamicElementTextItem::elementUseForInfo() const
 			return elmt;
 		case Element::Slave:
 		{
+				//A slave that is not linked to anything reads its own
+				//information: its own label is better than no label at all
+				//(upstream returned nullptr here, so an unlinked section of a
+				//multi-section device could never show the tag typed on it).
 			if(elmt->linkedElements().isEmpty())
-				return nullptr;
+				return elmt;
 			else
 				return elmt->linkedElements().first();
 		}

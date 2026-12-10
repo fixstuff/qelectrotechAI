@@ -287,7 +287,7 @@ QVariant TerminalStripModel::headerData(int section, Qt::Orientation orientation
 				case LEVEL_2_CELL:    return QStringLiteral("2");
 				case LEVEL_3_CELL:    return QStringLiteral("3");
 				case LABEL_CELL:      return tr("Label");
-				case CONDUCTOR_CELL:  return tr("Conductor number");
+				case CONDUCTOR_CELL:  return tr("Wire number");
 				case XREF_CELL:       return tr("Cross reference");
 				case CABLE_CELL:      return tr("Cable");
 				case CABLE_WIRE_CELL: return tr("Color / wire number of the cable");

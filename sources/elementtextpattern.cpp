@@ -175,7 +175,7 @@ QString ImportElementTextPattern::getName(const QStringList& list,
 	return ImportElementTextPatternDialog::getItem(
 				parentWidget(),
 				QObject::tr("Select a text configuration"),
-				QObject::tr("Select the text configuration to add to the element"),
+				QObject::tr("Select the text configuration to add to the symbol"),
 				list,
 				ok,
 				erase);

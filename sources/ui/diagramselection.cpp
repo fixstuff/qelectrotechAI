@@ -69,7 +69,7 @@ void diagramselection::load_TableDiagram()
 
 		QString diagram_title = list_diagram_.at(i) -> title();
 		if (diagram_title.isEmpty())
-			diagram_title = tr("Untitled folio");
+			diagram_title = tr("Untitled sheet");
 
 		item_Name  -> setData(Qt::DisplayRole, diagram_title);
 		item_State -> setData(Qt::CheckStateRole, Qt::Checked);

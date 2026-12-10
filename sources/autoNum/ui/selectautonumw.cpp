@@ -208,15 +208,15 @@ void SelectAutonumW::on_buttonBox_clicked(QAbstractButton *button)
 			{
 				QMessageBox::information (
 							this,
-							tr("Folio Auto Numbering",
+							tr("Sheet Auto Numbering",
 							   "title window"),
-							tr("This is where you can define how the new folios will be numbered.\n"
+							tr("This is where you can define how the new sheets will be numbered.\n"
 							   "-A numbering is composed of a minimum variable.\n"
 							   "-You can add or delete a dialing variable through the - and + buttons.\n"
 							   "A numbering variable includes: a type, a value and an increment.\n"
 
 							   "\n-the \"Digit 1\", \"Digit 01\" and \"Digit 001\" types represent a numeric type defined in the \"Value\" field, "
-							   "which increments each new folio by the value of the \"Incrementation\" field.\n"
+							   "which increments each new sheet by the value of the \"Incrementation\" field.\n"
 							   "- \"Digit 01\" and \"Digit 001\", are respectively represented on the diagram by two and three digits minimum.\n"
 							   "If the digit defined in the Value field has fewer digits than the chosen type, "
 							   "it will be preceded by one or two 0s in order to respect its type.\n"
@@ -230,24 +230,24 @@ void SelectAutonumW::on_buttonBox_clicked(QAbstractButton *button)
 			{
 				QMessageBox::information (
 							this,
-							tr("Numbering conductors",
+							tr("Numbering wires",
 							   "title window"),
-							tr("This is where you can define how new conductors will be numbered.\n"
+							tr("This is where you can define how new wires will be numbered.\n"
 							   "-A numbering is composed of a minimum variable.\n"
 							   "-You can add or delete a dialing variable through the - and + buttons.\n"
 							   "A numbering variable includes: a type, a value and an increment.\n"
 
 							   "\nthe \"Digit 1\", \"Digit 01\" and \"Digit 001\" types represent a numeric type defined in the \"Value\" field, "
-							   "which is incremented to each new conductor by the value of the \"Incrementation\" field.\n"
+							   "which is incremented to each new wire by the value of the \"Incrementation\" field.\n"
 							   "- \"Digit 01\" and \"Digit 001\", are respectively represented on the diagram by two and three digits minimum.\n"
 							   "If the digit defined in the Value field has fewer digits than the chosen type, "
 							   "it will be preceded by one or two 0s in order to respect its type.\n"
 
 							   "\n-Type \"Text\", represents a fixed text.\nThe \"Incrementation\" field is not used.\n"
 
-							   "\n-The \"folio\" type represents the number of the current folio.\nThe other fields are not used.\n"
+							   "\n-The \"sheet\" type represents the number of the current sheet.\nThe other fields are not used.\n"
 
-							   "\n-The \"Folio\" type represents the name of the current folio.\nThe other fields are not used.",
+							   "\n-The \"Sheet\" type represents the name of the current sheet.\nThe other fields are not used.",
 							   "help dialog about the conductor autonumerotation"
 							   ));
 				break;
@@ -256,24 +256,24 @@ void SelectAutonumW::on_buttonBox_clicked(QAbstractButton *button)
 			{
 				QMessageBox::information (
 							this,
-							tr("Element Auto Numbering",
+							tr("Symbol Auto Numbering",
 							   "title window"),
-							tr("This is where you can define how new elements will be numbered.\n"
+							tr("This is where you can define how new symbols will be numbered.\n"
 							   "-A numbering is composed of a minimum variable.\n"
 							   "-You can add or delete a dialing variable through the - and + buttons.\n"
 							   "A numbering variable includes: a type, a value and an increment.\n"
 
 							   "\nthe \"Digit 1\", \"Digit 01\" and \"Digit 001\" types represent a numeric type defined in the \"Value\" field, "
-							   "which is incremented to each new conductor by the value of the \"Incrementation\" field.\n"
+							   "which is incremented to each new wire by the value of the \"Incrementation\" field.\n"
 							   "- \"Digit 01\" and \"Digit 001\", are respectively represented on the diagram by two and three digits minimum.\n"
 							   "If the digit defined in the Value field has fewer digits than the chosen type, "
 							   "it will be preceded by one or two 0s in order to respect its type.\n"
 
 							   "\n-Type \"Text\", represents a fixed text.\nThe \"Incrementation\" field is not used.\n"
 
-							   "\n-The \"folio\" type represents the number of the current folio.\nThe other fields are not used.\n"
+							   "\n-The \"sheet\" type represents the number of the current sheet.\nThe other fields are not used.\n"
 
-							   "\n-The \"Folio\" type represents the name of the current folio.\nThe other fields are not used.",
+							   "\n-The \"Sheet\" type represents the name of the current sheet.\nThe other fields are not used.",
 							   "help dialog about the element autonumerotation"
 							   ));
 				break;

@@ -88,7 +88,7 @@
           <item row="6" column="0">
            <widget class="QLabel" name="label_15">
             <property name="text">
-             <string>Conductor color</string>
+             <string>Wire color</string>
             </property>
            </widget>
           </item>
@@ -235,7 +235,7 @@
           <item row="8" column="0">
            <widget class="QLabel" name="label_6">
             <property name="text">
-             <string>Text on vertical conductor:</string>
+             <string>Text on vertical wire:</string>
             </property>
            </widget>
           </item>
@@ -295,7 +295,7 @@
           <item row="9" column="0">
            <widget class="QLabel" name="label_8">
             <property name="text">
-             <string>Text on horizontal conductor:</string>
+             <string>Text on horizontal wire:</string>
             </property>
            </widget>
           </item>
@@ -309,7 +309,7 @@
           <item row="7" column="0">
            <widget class="QLabel" name="label_16">
             <property name="text">
-             <string>Conductor section</string>
+             <string>Wire section</string>
             </property>
            </widget>
           </item>

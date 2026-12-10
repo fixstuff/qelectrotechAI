@@ -49,6 +49,10 @@ class McpProtocol
 		using Executor = std::function<bool(const QJsonObject &command,
 						    QJsonObject &result,
 						    QString &error)>;
+			/// Maps a tool name a client may still use onto the name in the
+			/// tool list (an old name onto its renamed successor). Returns the
+			/// input unchanged when there is nothing to map.
+		using AliasResolver = std::function<QString(const QString &name)>;
 
 		struct HttpRequest
 		{
@@ -97,7 +101,8 @@ class McpProtocol
 			    const QString &server_version,
 			    const QString &instructions,
 			    const QJsonArray &tools,
-			    Executor executor);
+			    Executor executor,
+			    AliasResolver alias = AliasResolver());
 
 			/// Route one HTTP request: /mcp for the protocol, / for humans.
 		HttpResponse handle(const HttpRequest &request) const;
@@ -145,6 +150,7 @@ class McpProtocol
 		QString m_instructions;
 		QJsonArray m_tools;
 		Executor m_executor;
+		AliasResolver m_alias;
 };
 
 #endif // MCPPROTOCOL_H

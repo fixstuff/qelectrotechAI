@@ -87,8 +87,8 @@ QString AddGraphicsObjectCommand::itemText() const
 	} else if (dynamic_cast<IndependentTextItem *>(m_item.data())) {
 		return QObject::tr("a text field");
 	} else if (dynamic_cast<Conductor *>(m_item.data())) {
-		return QObject::tr("a conductor");
+		return QObject::tr("a wire");
 	} else {
-		return QObject::tr("a graphic element");
+		return QObject::tr("a graphic symbol");
 	}
 }

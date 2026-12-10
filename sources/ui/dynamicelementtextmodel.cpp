@@ -148,7 +148,7 @@ QList<QStandardItem *> DynamicElementTextModel::itemsForText(
 	if (deti->textFrom() == DynamicElementTextItem::UserText)
 		title = tr("User text");
 	else if (deti->textFrom() == DynamicElementTextItem::ElementInfo)
-		title = tr("Element information");
+		title = tr("Symbol information");
 	else title =  tr("Composite text");
 	QStandardItem *srca = new QStandardItem(title);
 	srca->setFlags(Qt::ItemIsSelectable
@@ -520,7 +520,7 @@ QUndoCommand *DynamicElementTextModel::undoForEditedText(
 	if(parent_undo)
 		undo = parent_undo;
 	else
-		undo = new QUndoCommand(tr("Edit an element text"));
+		undo = new QUndoCommand(tr("Edit a symbol text"));
 	
 	if (!m_texts_list.contains(deti))
 		return undo;
@@ -530,7 +530,7 @@ QUndoCommand *DynamicElementTextModel::undoForEditedText(
 	QString from = text_qsi->child(src_txt_row,1)->data(Qt::DisplayRole).toString();
 	if ((from == tr("User text")) && (deti->textFrom() != DynamicElementTextItem::UserText))
 		new QPropertyUndoCommand(deti, "textFrom", QVariant(deti->textFrom()), QVariant(DynamicElementTextItem::UserText), undo);
-	else if ((from == tr("Element information")) && (deti->textFrom() != DynamicElementTextItem::ElementInfo))
+	else if ((from == tr("Symbol information")) && (deti->textFrom() != DynamicElementTextItem::ElementInfo))
 		new QPropertyUndoCommand(deti, "textFrom", QVariant(deti->textFrom()), QVariant(DynamicElementTextItem::ElementInfo), undo);
 	else if ((from == tr("Composite text")) && (deti->textFrom() != DynamicElementTextItem::CompositeText))
 		new QPropertyUndoCommand(deti, "textFrom", QVariant(deti->textFrom()), QVariant(DynamicElementTextItem::CompositeText), undo);
@@ -541,7 +541,7 @@ QUndoCommand *DynamicElementTextModel::undoForEditedText(
 		if (text != deti->text())
 			new QPropertyUndoCommand(deti, "text", QVariant(deti->text()), QVariant(text), undo);
 	}
-	else if (from == tr("Element information"))
+	else if (from == tr("Symbol information"))
 	{
 		QString info_name = text_qsi->child(info_txt_row,1)->data(Qt::UserRole+2).toString();
 		if(info_name != deti->infoName())
@@ -560,28 +560,28 @@ QUndoCommand *DynamicElementTextModel::undoForEditedText(
 		QFont font = deti->font();
 		font.setPointSize(fs);
 		QPropertyUndoCommand *quc = new QPropertyUndoCommand(deti, "font", QVariant(deti->font()), QVariant(font), undo);
-		quc->setText(tr("Change the size of an element text"));
+		quc->setText(tr("Change the size of a symbol text"));
 	}
 
 	QFont font = text_qsi->child(font_txt_row, 1)->data(Qt::UserRole+2).value<QFont>();
 	if (font != deti->font())
 	{
 		QPropertyUndoCommand *quc = new QPropertyUndoCommand(deti, "font", QVariant(deti->font()), QVariant(font), undo);
-		quc->setText(tr("Change the font of an element text"));
+		quc->setText(tr("Change the font of a symbol text"));
 	}
 	
 	QColor color = text_qsi->child(color_txt_row,1)->data(Qt::EditRole).value<QColor>();
 	if(color != deti->color())
 	{
 		QUndoCommand *quc = new QPropertyUndoCommand(deti, "color", QVariant(deti->color()), QVariant(color), undo);
-		quc->setText(tr("Change the color of an element text"));
+		quc->setText(tr("Change the color of a symbol text"));
 	}
 	
 	bool frame = text_qsi->child(frame_txt_row,1)->checkState() == Qt::Checked? true : false;
 	if(frame != deti->frame())
 	{
 		QUndoCommand *quc = new QPropertyUndoCommand(deti, "frame", QVariant(deti->frame()), QVariant(frame), undo);
-		quc->setText(tr("Modify the frame of an element text"));
+		quc->setText(tr("Modify the frame of a symbol text"));
 	}
 	
 	qreal text_width = text_qsi->child(width_txt_row, 1)->data(Qt::EditRole).toDouble();
@@ -589,7 +589,7 @@ QUndoCommand *DynamicElementTextModel::undoForEditedText(
 	{
 		QPropertyUndoCommand *quc = new QPropertyUndoCommand(deti, "textWidth", QVariant(deti->textWidth()), QVariant(text_width), undo);
 		quc->setAnimated(true, false);
-		quc->setText(tr("Change the width of an element text"));
+		quc->setText(tr("Change the width of a symbol text"));
 	}
 	
 		//When text is in a group, they're isn't item for position of the text
@@ -613,7 +613,7 @@ QUndoCommand *DynamicElementTextModel::undoForEditedText(
 		{
 			QPropertyUndoCommand *quc = new QPropertyUndoCommand(deti, "rotation", QVariant(deti->rotation()), QVariant(rot), undo);
 			quc->setAnimated(true, false);
-			quc->setText(tr("Rotate element text"));
+			quc->setText(tr("Rotate symbol text"));
 		}
 	}
 
@@ -634,7 +634,7 @@ QUndoCommand *DynamicElementTextModel::undoForEditedText(
 		if (alignment != deti->alignment())
 		{
 			QPropertyUndoCommand *quc = new QPropertyUndoCommand(deti, "alignment", QVariant(deti->alignment()), QVariant(alignment), undo);
-			quc->setText(tr("Modify the alignment of an element text"));
+			quc->setText(tr("Modify the alignment of a symbol text"));
 		}
 	}
 	
@@ -1317,7 +1317,7 @@ void DynamicElementTextModel::itemDataChanged(QStandardItem *qsi)
 				enableSourceText(deti, DynamicElementTextItem::UserText);
 				text_qsi->setData(text_qsi->child(usr_txt_row,1)->data(Qt::DisplayRole).toString());
 			}
-			else if (from == tr("Element information"))
+			else if (from == tr("Symbol information"))
 			{
 				enableSourceText(deti, DynamicElementTextItem::ElementInfo);
 				QString info = text_qsi->child(info_txt_row,1)->data(Qt::UserRole+2).toString();
@@ -1455,7 +1455,7 @@ void DynamicElementTextModel::updateDataFromText(DynamicElementTextItem *deti,
 			switch (deti->textFrom())
 			{
 				case DynamicElementTextItem::UserText: qsi->child(0,1)->setData(tr("User text"), Qt::DisplayRole); break;
-				case DynamicElementTextItem::ElementInfo : qsi->child(0,1)->setData(tr("Element information"), Qt::DisplayRole); break;
+				case DynamicElementTextItem::ElementInfo : qsi->child(0,1)->setData(tr("Symbol information"), Qt::DisplayRole); break;
 				case DynamicElementTextItem::CompositeText : qsi->child(0,1)->setData(tr("Composite text"), Qt::DisplayRole); break;
 			}
 			enableSourceText(deti, deti->textFrom());
@@ -1607,7 +1607,7 @@ QWidget *DynamicTextItemDelegate::createEditor(
 			QComboBox *qcb = new QComboBox(parent);
 			qcb->setObjectName("text_from");
 			qcb->addItem(tr("User text"));
-			qcb->addItem(tr("Element information"));
+			qcb->addItem(tr("Symbol information"));
 			qcb->addItem(tr("Composite text"));
 			return qcb;
 		}

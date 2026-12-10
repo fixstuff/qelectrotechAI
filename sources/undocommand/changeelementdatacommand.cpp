@@ -24,7 +24,7 @@ ChangeElementDataCommand::ChangeElementDataCommand(Element *element, ElementData
 	m_old_data(element->elementData()),
 	m_new_data(new_data)
 {
-	setText(QObject::tr("Modify the properties of an element"));
+	setText(QObject::tr("Modify the properties of a symbol"));
 }
 
 void ChangeElementDataCommand::undo() {

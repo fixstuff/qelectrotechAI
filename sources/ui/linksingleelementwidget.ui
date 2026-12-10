@@ -53,7 +53,7 @@
    <item row="0" column="0">
     <widget class="QLabel" name="m_label">
      <property name="text">
-      <string>This element is already linked</string>
+      <string>This symbol is already linked</string>
      </property>
     </widget>
    </item>
@@ -68,7 +68,7 @@
    <item row="4" column="0" colspan="3">
     <widget class="QLabel" name="m_hidden_masters_label">
      <property name="text">
-      <string>Note: Master elements that have reached their maximum number of slaves are hidden.</string>
+      <string>Note: Master symbols that have reached their maximum number of slaves are hidden.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

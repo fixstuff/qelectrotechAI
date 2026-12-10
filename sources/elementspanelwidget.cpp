@@ -58,17 +58,17 @@ ElementsPanelWidget::ElementsPanelWidget(QWidget *parent) : QWidget(parent) {
 	prj_activate             = new QAction(QET::Icons::ProjectFile,            tr("Activate this project"),               this);
 	prj_close                = new QAction(QET::Icons::DocumentClose,          tr("Close this project"),                  this);
 	prj_edit_prop            = new QAction(QET::Icons::DialogInformation,      tr("Project properties"),            this);
-	prj_prop_diagram         = new QAction(QET::Icons::DialogInformation,      tr("Folio properties"),          this);
-	prj_add_diagram          = new QAction(QET::Icons::DiagramAdd,              tr("Add a folio"),                    this);
+	prj_prop_diagram         = new QAction(QET::Icons::DialogInformation,      tr("Sheet properties"),          this);
+	prj_add_diagram          = new QAction(QET::Icons::DiagramAdd,              tr("Add a sheet"),                    this);
 	prj_duplicate_diagram   = new QAction(QET::Icons::IC_CopyFile,              tr("Copy and paste"),                 this);
-	prj_del_diagram          = new QAction(QET::Icons::DiagramDelete,          tr("Delete this folio"),               this);
-	prj_move_diagram_up      = new QAction(QET::Icons::GoUp,                   tr("Move up this folio"),              this);
-	prj_move_diagram_down    = new QAction(QET::Icons::GoDown,                 tr("Move down this folio"),            this);
-	prj_move_diagram_upx10   = new QAction(QET::Icons::GoUpDouble,             tr("Move up this folio x10"),          this);
-	prj_move_diagram_upx100  = new QAction(QET::Icons::GoUpDouble,             tr("Move up this folio x100"),          this);
-	prj_move_diagram_top     = new QAction(QET::Icons::GoTop,                  tr("Move up this folio to the beginning"),      this);
-	prj_move_diagram_downx10 = new QAction(QET::Icons::GoDownDouble,           tr("Move down this folio x10"),        this);
-	prj_move_diagram_downx100 = new QAction(QET::Icons::GoDownDouble,           tr("Move down this folio x100"),        this);
+	prj_del_diagram          = new QAction(QET::Icons::DiagramDelete,          tr("Delete this sheet"),               this);
+	prj_move_diagram_up      = new QAction(QET::Icons::GoUp,                   tr("Move up this sheet"),              this);
+	prj_move_diagram_down    = new QAction(QET::Icons::GoDown,                 tr("Move down this sheet"),            this);
+	prj_move_diagram_upx10   = new QAction(QET::Icons::GoUpDouble,             tr("Move up this sheet x10"),          this);
+	prj_move_diagram_upx100  = new QAction(QET::Icons::GoUpDouble,             tr("Move up this sheet x100"),          this);
+	prj_move_diagram_top     = new QAction(QET::Icons::GoTop,                  tr("Move up this sheet to the beginning"),      this);
+	prj_move_diagram_downx10 = new QAction(QET::Icons::GoDownDouble,           tr("Move down this sheet x10"),        this);
+	prj_move_diagram_downx100 = new QAction(QET::Icons::GoDownDouble,           tr("Move down this sheet x100"),        this);
 	tbt_add               = new QAction(QET::Icons::TitleBlock,                tr("New template"),                     this);
 	tbt_edit              = new QAction(QET::Icons::TitleBlock,                tr("Edit this template"),            this);
 	tbt_remove            = new QAction(QET::Icons::TitleBlock,                tr("Delete this template"),             this);
@@ -610,42 +610,11 @@ void ElementsPanelWidget::duplicateDiagram()
 	QETProject *project = diagrams_to_duplicate.first()->project();
 	if (!project || project->isReadOnly()) return;
 
+		//One copier for the panel and the AI channel's duplicate_sheet:
+		//QETProject::duplicateDiagram gives the copies their own uuids
+		//and rebuilds the links between them.
 	for (Diagram *source_diagram : diagrams_to_duplicate) {
-
-		Diagram *new_diagram = project->addNewDiagram();
-		if (!new_diagram) continue;
-
-		QString template_name = source_diagram->border_and_titleblock.titleBlockTemplateName();
-		new_diagram->setTitleBlockTemplate(template_name);
-
-		TitleBlockProperties tbp = source_diagram->border_and_titleblock.exportTitleBlock();
-		new_diagram->border_and_titleblock.importTitleBlock(tbp);
-
-		BorderProperties bp = source_diagram->border_and_titleblock.exportBorder();
-		new_diagram->border_and_titleblock.importBorder(bp);
-
-		for (QGraphicsItem *item : source_diagram->items()) {
-			if (Element *elmt = dynamic_cast<Element *>(item)) {
-				source_diagram->correctTextPos(elmt);
-			}
-		}
-
-		QDomDocument doc = source_diagram->toXml();
-		QDomElement diagram_elmt = doc.documentElement();
-
-		for (QGraphicsItem *item : source_diagram->items()) {
-			if (Element *elmt = dynamic_cast<Element *>(item)) {
-				source_diagram->restoreText(elmt);
-			}
-		}
-
-		new_diagram->fromXml(diagram_elmt, QPointF(0, 0), false, nullptr);
-
-		for (QGraphicsItem *item : new_diagram->items()) {
-			if (Element *elmt = dynamic_cast<Element *>(item)) {
-				new_diagram->restoreText(elmt);
-			}
-		}
+		project->duplicateDiagram(source_diagram);
 	}
 
 	elements_panel->reload();

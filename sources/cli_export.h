@@ -29,6 +29,8 @@
 
 	Detected and handled in main() before the GUI is created.
 */
+class QETProject;
+
 namespace CLIExport {
 
 	/**
@@ -73,6 +75,17 @@ namespace CLIExport {
 		      field.  E.g. --set-titleblock in.qet out.qet revision=B date=today
 	*/
 	int run(const QStringList &args);
+
+	/**
+		@brief Export the OPEN project @p project - the same writers the
+		command line uses, for the editor and its AI channel.
+		@param kind : pdf, png, svg, cables, wires, bom, nets, links
+		@param sheets : pdf only, 0-based sheet indexes (empty = all)
+		@param paper : pdf only, A..E landscape ANSI, each sheet fitted
+		@return 0 on success
+	*/
+	int exportProject(QETProject &project, const QString &kind, const QString &output,
+			  const QList<int> &sheets = {}, const QString &paper = QString());
 
 }
 

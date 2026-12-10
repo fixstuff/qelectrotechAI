@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>QElectroTech - Element Editor</string>
+   <string>QElectroTech - Symbol Editor</string>
   </property>
   <property name="windowIcon">
    <iconset resource="../../../qelectrotech.qrc">
@@ -177,7 +177,7 @@
   </widget>
   <widget class="QToolBar" name="m_element_toolbar">
    <property name="windowTitle">
-    <string>Element</string>
+    <string>Symbol</string>
    </property>
    <attribute name="toolBarArea">
     <enum>TopToolBarArea</enum>
@@ -343,7 +343,7 @@
      <normaloff>:/ico/16x16/element.png</normaloff>:/ico/16x16/element.png</iconset>
    </property>
    <property name="text">
-    <string>An element</string>
+    <string>A symbol</string>
    </property>
   </action>
   <action name="m_revert_selection_action">
@@ -370,7 +370,7 @@
      <normaloff>:/ico/22x22/names.png</normaloff>:/ico/22x22/names.png</iconset>
    </property>
    <property name="text">
-    <string>Edit name and information of the element</string>
+    <string>Edit name and information of the symbol</string>
    </property>
   </action>
   <action name="m_edit_author_action">
@@ -388,7 +388,7 @@
      <normaloff>:/ico/22x22/element-edit.png</normaloff>:/ico/22x22/element-edit.png</iconset>
    </property>
    <property name="text">
-    <string>Edit element properties</string>
+    <string>Edit symbol properties</string>
    </property>
   </action>
   <action name="m_zoom_in_action">
@@ -538,7 +538,7 @@
      <normaloff>:/ico/22x22/folder-open.png</normaloff>:/ico/22x22/folder-open.png</iconset>
    </property>
    <property name="text">
-    <string>Import an element to resize</string>
+    <string>Import a symbol to resize</string>
    </property>
   </action>
  </widget>

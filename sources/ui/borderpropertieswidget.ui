@@ -17,7 +17,7 @@
    <item>
     <widget class="QGroupBox" name="border_gb">
      <property name="title">
-      <string>Dimensions of folio</string>
+      <string>Dimensions of sheet</string>
      </property>
      <layout class="QGridLayout" name="gridLayout">
       <item row="1" column="2">

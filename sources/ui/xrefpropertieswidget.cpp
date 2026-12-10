@@ -103,7 +103,7 @@ void XRefPropertiesWidget::buildUi()
 	ui -> m_type_cb -> addItem(tr("Switch / button"), "commutator");
 
 	ui -> m_snap_to_cb -> addItem(tr("Footer"), "bottom");
-	ui -> m_snap_to_cb -> addItem(tr("Under the label of the element"), "label");
+	ui -> m_snap_to_cb -> addItem(tr("Under the label of the symbol"), "label");
 
 	ui -> m_xrefpos_cb -> addItem(tr("Top"),"top");
 	ui -> m_xrefpos_cb -> addItem(tr("Bottom"),"bottom");

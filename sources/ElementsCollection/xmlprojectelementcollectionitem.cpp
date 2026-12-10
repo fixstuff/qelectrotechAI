@@ -89,7 +89,7 @@ QString XmlProjectElementCollectionItem::collectionPath() const
 	ElementsLocation loc (embeddedPath(), m_project);
 	QString p = loc.projectCollectionPath();
 	if (p.isEmpty())
-		p = QObject::tr("Collection");
+		p = QObject::tr("Library");
 	return p;
 }
 

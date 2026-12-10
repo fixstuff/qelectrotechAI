@@ -382,8 +382,8 @@ void ProjectView::removeDiagram(DiagramView *diagram_view, bool silent)
 		//Ask confirmation to user.
 		int answer = QET::QetMessageBox::question(
 			this,
-			tr("Delete this folio?", "message box title"),
-												  tr("Are you sure you want to delete this folio from the project? This change is irreversible.", "message box content"),
+			tr("Delete this sheet?", "message box title"),
+												  tr("Are you sure you want to delete this sheet from the project? This change is irreversible.", "message box content"),
 												  QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
 											QMessageBox::No
 		);
@@ -514,6 +514,32 @@ void ProjectView::moveDiagramDown(DiagramView *diagram_view) {
 */
 void ProjectView::moveDiagramDown(Diagram *diagram) {
 	moveDiagramDown(findDiagram(diagram));
+}
+
+/**
+	@brief ProjectView::moveDiagram
+	Move a sheet straight to position, the way dragging its tab does: the
+	tab moves and tabMoved() reorders the project. tabMoved() is reached
+	through a QUEUED connection, so the project order would only change on
+	the next pass of the event loop; the posted call is delivered here, so
+	the project is in its new order when this returns.
+	@param diagram : the sheet to move
+	@param position : its new 0-based index
+	@return false when the sheet is not in this view or position is out of range
+*/
+bool ProjectView::moveDiagram(Diagram *diagram, int position)
+{
+	DiagramView *diagram_view = findDiagram(diagram);
+	if (!diagram_view || position < 0 || position >= m_diagram_ids.count()) {
+		return false;
+	}
+	const int from = m_diagram_ids.key(diagram_view);
+	if (from != position)
+	{
+		m_tab->tabBar()->moveTab(from, position);
+		QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
+	}
+	return true;
 }
 
 /*
@@ -719,7 +745,7 @@ int ProjectView::cleanProject()
 
 	// construit un petit dialogue pour parametrer le nettoyage
 	QCheckBox *clean_tbt		= new QCheckBox(tr("Delete unused title block templates in the project"));
-	QCheckBox *clean_elements   = new QCheckBox(tr("Delete unused elements in the project"));
+	QCheckBox *clean_elements   = new QCheckBox(tr("Delete unused symbols in the project"));
 	QCheckBox *clean_categories = new QCheckBox(tr("Delete empty categories"));
 	QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
 
@@ -766,7 +792,7 @@ int ProjectView::cleanProject()
 */
 void ProjectView::initActions()
 {
-	m_add_new_diagram = new QAction(QET::Icons::AddFolio, tr("Add a folio"), this);
+	m_add_new_diagram = new QAction(QET::Icons::AddFolio, tr("Add a sheet"), this);
 	connect(m_add_new_diagram, &QAction::triggered, [this](){this->m_project->addNewDiagram();});
 	
 	m_first_view = new QAction(QET::Icons::ArrowLeftDouble, tr("Go back to the start of the project"),this);
@@ -796,7 +822,7 @@ void ProjectView::initWidgets()
 	fallback_widget_ = new QWidget();
 	fallback_label_ = new QLabel(
 		tr(
-			"This project does not contain any folio",
+			"This project does not contain any sheet",
 			"label displayed when a project contains no diagram"
 		)
 	);
@@ -910,7 +936,7 @@ void ProjectView::loadDiagrams()
 	{
 		dialog->setTitle( tr("<p align=\"center\">"
 												"<b>Opening the project...</b><br/>"
-												"Creating folio tabs:"
+												"Creating sheet tabs:"
 												"</p>"));
 	}
 

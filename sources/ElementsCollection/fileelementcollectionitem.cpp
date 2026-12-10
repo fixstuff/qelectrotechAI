@@ -124,15 +124,15 @@ QString FileElementCollectionItem::localName()
 			if (macrosPath.endsWith("/")) macrosPath.remove(macrosPath.length() - 1, 1);
 
 			if (m_path == QETApp::commonElementsDirN())
-				setText(QObject::tr("QET Collection"));
+				setText(QObject::tr("QET Library"));
 			else if (m_path == QETApp::companyElementsDirN())
-				setText(QObject::tr("Company collection"));
+				setText(QObject::tr("Company library"));
 			else if (m_path == QETApp::customElementsDirN())
-				setText(QObject::tr("User Collection"));
+				setText(QObject::tr("User Library"));
 			else if (m_path == macrosPath)
 				setText(QObject::tr("Macros"));
 			else
-				setText(QObject::tr("Unknown collection"));
+				setText(QObject::tr("Unknown library"));
 		}
 		else
 		{

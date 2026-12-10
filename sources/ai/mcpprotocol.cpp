@@ -191,12 +191,14 @@ McpProtocol::McpProtocol(const QString &server_name,
 			 const QString &server_version,
 			 const QString &instructions,
 			 const QJsonArray &tools,
-			 Executor executor) :
+			 Executor executor,
+			 AliasResolver alias) :
 	m_server_name(server_name),
 	m_server_version(server_version),
 	m_instructions(instructions),
 	m_tools(tools),
-	m_executor(std::move(executor))
+	m_executor(std::move(executor)),
+	m_alias(std::move(alias))
 {
 }
 
@@ -476,14 +478,18 @@ QJsonObject McpProtocol::dispatch(const QJsonObject &request,
 	the result; here it becomes a proper image content block, so the client
 	sees the picture instead of a wall of base64.
 */
-QJsonObject McpProtocol::callTool(const QString &name,
+QJsonObject McpProtocol::callTool(const QString &requested_name,
 				  const QJsonObject &arguments,
 				  QString &error) const
 {
 	error.clear();
+		//A renamed tool keeps answering to its old name: the alias resolver
+		//maps it before the tool list is consulted, so a client written
+		//against the old vocabulary is not broken.
+	const QString name = m_alias ? m_alias(requested_name) : requested_name;
 	if (!hasTool(name))
 	{
-		error = QStringLiteral("unknown tool: ") + name;
+		error = QStringLiteral("unknown tool: ") + requested_name;
 		return QJsonObject();
 	}
 

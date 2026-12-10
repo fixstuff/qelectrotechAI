@@ -134,6 +134,11 @@ class Terminal : public QGraphicsObject
 		QRectF m_br;
 			/// Last terminal seen through an attached conductor
 		Terminal *m_previous_terminal = nullptr;
+			/// The terminal a press was handed to because its docking point
+			/// was nearer the cursor than ours; move/release follow it.
+		Terminal *m_gesture_target = nullptr;
+		static Terminal *nearestTerminal(const QList<QGraphicsItem *> &items,
+						 const QPointF &scene_pos);
 			/// Whether the mouse pointer is hovering the terminal
 		bool m_hovered = false;
 			/// Color used for the hover effect

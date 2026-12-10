@@ -129,11 +129,11 @@ void ElementPropertiesEditorWidget::setUpInterface()
 	ui->m_base_type_cb->addItem (tr("Simple"),  ElementData::Simple);
 	ui->m_base_type_cb->addItem (tr("Master"),  ElementData::Master);
 	ui->m_base_type_cb->addItem (tr("Slave"), ElementData::Slave);
-	ui->m_base_type_cb->addItem (tr("Reference folio following"),   ElementData::NextReport);
-	ui->m_base_type_cb->addItem (tr("Previous reference folio"), ElementData::PreviousReport);
+	ui->m_base_type_cb->addItem (tr("Reference sheet following"),   ElementData::NextReport);
+	ui->m_base_type_cb->addItem (tr("Previous reference sheet"), ElementData::PreviousReport);
 	ui->m_base_type_cb->addItem (tr("Terminal block"), ElementData::Terminal);
 	ui->m_base_type_cb->addItem (tr("Thumbnail"), ElementData::Thumbnail);
-	ui->m_base_type_cb->addItem (tr("Conductor definition"), ElementData::ConductorDefinition);
+	ui->m_base_type_cb->addItem (tr("Wire definition"), ElementData::ConductorDefinition);
 
 		// Slave option
 	ui->m_state_cb->addItem(tr("Switch normally open"),     ElementData::NO);

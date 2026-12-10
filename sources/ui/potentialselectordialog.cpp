@@ -291,7 +291,7 @@ PotentialSelectorDialog::~PotentialSelectorDialog()
 */
 void PotentialSelectorDialog::buildWidget()
 {
-	QString text1(tr("%n conductor(s) make up the following potential:",
+	QString text1(tr("%n wire(s) make up the following potential:",
 			 "",
 			 m_potential_selector->m_conductor_number_1));
 
@@ -313,7 +313,7 @@ void PotentialSelectorDialog::buildWidget()
 		text1.append(tr("\nConductor section: %1")
 			     .arg(cp1.m_wire_section));
 
-	QString text2(tr("%n conductor(s) make up the following potential:",
+	QString text2(tr("%n wire(s) make up the following potential:",
 			 "",
 			 m_potential_selector->m_conductor_number_2));
 	ConductorProperties cp2;
@@ -413,7 +413,7 @@ void PotentialSelectorDialog::on_buttonBox_accepted()
 		undo = m_parent_undo;
 	else
 		undo = new QUndoCommand(
-				tr("Edit the properties of several conductors",
+				tr("Edit the properties of several wires",
 				   "undo caption"));
 
 	Diagram * diagram = nullptr;
@@ -466,7 +466,7 @@ void PotentialSelectorDialog::on_buttonBox_accepted()
 						      << "%M"
 						      << "%LM";
 
-					QString text(tr("The new potential formula contains variables incompatible with the folio reports.\n"
+					QString text(tr("The new potential formula contains variables incompatible with the sheet references.\n"
 									"Please enter a compatible formula for this potential.\n"
 									"The following variables are incompatible:\n"
 									"%sequf_  %seqtf_  %seqhf_  %id  %F  %M  %LM"));

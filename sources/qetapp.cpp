@@ -134,7 +134,7 @@ QETApp::QETApp() :
 		this, &QETApp::checkRemainingWindows);
 
 	setSplashScreenStep(
-		tr("Loading... Initializing the elements collection cache",
+		tr("Loading... Initializing the symbol library cache",
 		   "splash screen caption"));
 	if (!collections_cache_) {
 	QString cache_path = QETApp::dataDir() + "/elements_cache.sqlite";
@@ -2373,10 +2373,10 @@ void QETApp::initSystemTray()
 					tr("&Show all diagram editors"),
 					this);
 	reduce_elements   = new QAction(QET::Icons::Hide,
-					tr("&Hide all element editors"),
+					tr("&Hide all symbol editors"),
 					this);
 	restore_elements  = new QAction(QET::Icons::Restore,
-					tr("&Show all element editors"),
+					tr("&Show all symbol editors"),
 					this);
 	reduce_templates  = new QAction(QET::Icons::Hide,
 					tr("&Hide all title block template editors",
@@ -2387,7 +2387,7 @@ void QETApp::initSystemTray()
 	new_diagram       = new QAction(QET::Icons::WindowNew,
 					tr("&New diagram editor"),this);
 	new_element       = new QAction(QET::Icons::WindowNew,
-					tr("&New element editor"),this);
+					tr("&New symbol editor"),this);
 
 	quitter_qet   -> setStatusTip(tr("Closes QElectroTech"));
 	reduce_appli  -> setToolTip(tr("Reduces QElectroTech into the systray"));
@@ -2513,7 +2513,7 @@ void QETApp::buildSystemTrayMenu()
 
 	// add item editors to the menu
 	// ajoute les editeurs d'elements au menu
-	QMenu *elements_submenu = menu_systray -> addMenu(tr("Element editors"));
+	QMenu *elements_submenu = menu_systray -> addMenu(tr("Symbol editors"));
 	elements_submenu -> addAction(reduce_elements);
 	elements_submenu -> addAction(restore_elements);
 	elements_submenu -> addAction(new_element);
@@ -2704,10 +2704,10 @@ void QETApp::printHelp()
 		"  -v, --version                 Display the version\n"
 		"  --license                     Display the license\n")
 #ifdef QET_ALLOW_OVERRIDE_CED_OPTION
-		+ tr("  --common-elements-dir=DIR     Define the elements collection directory\n")
+		+ tr("  --common-elements-dir=DIR     Define the symbol library directory\n")
 #endif
 #ifdef QET_ALLOW_OVERRIDE_CTBTD_OPTION
-		+ tr("  --common-tbt-dir=DIR          Define the title block templates collection directory\n")
+		+ tr("  --common-tbt-dir=DIR          Define the title block templates library directory\n")
 #endif
 #ifdef QET_ALLOW_OVERRIDE_CD_OPTION
 		+ tr("  --config-dir=DIR              Define configuration directory\n")

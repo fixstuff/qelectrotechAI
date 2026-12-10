@@ -87,6 +87,7 @@ void QetGraphicsTableItem::checkInsufficientRowsCount(
 	auto first_table = table;
 	while (first_table->previousTable())
 		first_table = first_table->previousTable();
+	const auto head_table = first_table;
 
 	if (first_table->displayNRow() <= 0) //displayed rows is unlimited
 		return;
@@ -105,21 +106,18 @@ void QetGraphicsTableItem::checkInsufficientRowsCount(
 		}
 	}
 
+	// Logged, not a modal box: this runs on every database refresh, so the
+	// dialog came back after each edit until the tables were fixed. The log
+	// is readable through the AI channel's read_log tool.
 	if (count_ < first_table->model()->rowCount())
 	{
-		QWidget *parent = nullptr;
-		if (first_table->diagram() && first_table->diagram()->views().size())
-			parent = first_table->diagram()->views().first();
-
-		QString text;
-		if (several_table) {
-			text = tr("The information to be displayed is greater than the maximum quantity that can be displayed by the tables.\n"
-					  "Please add a new table or adjust the existing tables to show all information.");
-		} else {
-			text = tr("The information to be displayed is greater than the maximum quantity that can be displayed by the table.\n"
-					  "Please add a new table or adjust the existing table to display all information.");
-		}
-		QMessageBox::information(parent, tr("Table limitation"), text);
+		qWarning().noquote() << QString("Table limitation: \"%1\"%2 shows %3 of %4 rows;"
+										" add a table or adjust the existing %5 to show the rest.")
+								.arg(head_table->tableName(),
+									 several_table ? QString(" and its continuation tables") : QString())
+								.arg(count_)
+								.arg(first_table->model()->rowCount())
+								.arg(several_table ? QString("tables") : QString("table"));
 	}
 
 }

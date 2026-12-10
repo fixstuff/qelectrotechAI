@@ -36,7 +36,7 @@
 	</mime-type>
 	<mime-type type="application/x-qet-element">
 		<sub-class-of type="text/xml"/>
-		<comment>QElectroTech element file</comment>
+		<comment>QElectroTech symbol file</comment>
 		<comment xml:lang="ar">QElectrotech ملف مشروع</comment>
 		<comment xml:lang="be">QElectroTech element bestand</comment>
 		<comment xml:lang="ca">Fitxer d'element QElectroTech</comment>

@@ -319,7 +319,7 @@ ChangeConductorCommand::ChangeConductorCommand(
 	Qt::Corner path_t,
 	QUndoCommand *parent
 ) :
-	QUndoCommand(QObject::tr("modify a conductor", "undo caption"), parent),
+	QUndoCommand(QObject::tr("modify a wire", "undo caption"), parent),
 	conductor(c),
 	old_profile(old_p),
 	new_profile(new_p),
@@ -440,7 +440,7 @@ ChangeBorderCommand::ChangeBorderCommand(Diagram *dia,
 					 const BorderProperties &new_bp,
 					 QUndoCommand *parent) :
 	QUndoCommand(
-		QObject::tr("change the folio size", "undo caption"),
+		QObject::tr("change the sheet size", "undo caption"),
 		parent),
 	diagram(dia),
 	old_properties(old_bp),

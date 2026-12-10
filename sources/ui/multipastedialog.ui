@@ -97,14 +97,14 @@
    <item>
     <widget class="QCheckBox" name="m_auto_num_cb">
      <property name="text">
-      <string>Self-numbering of elements</string>
+      <string>Self-numbering of symbols</string>
      </property>
     </widget>
    </item>
    <item>
     <widget class="QCheckBox" name="m_auto_num_cond_cb">
      <property name="text">
-      <string>Self-numbering of conductors</string>
+      <string>Self-numbering of wires</string>
      </property>
     </widget>
    </item>

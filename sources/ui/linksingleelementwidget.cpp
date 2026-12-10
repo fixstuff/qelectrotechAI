@@ -48,7 +48,7 @@ LinkSingleElementWidget::LinkSingleElementWidget(Element *elmt,
 	m_context_menu  = new QMenu(this);
 	m_link_action   = new QAction(tr("Link the item"), this);
 	m_show_qtwi     = new QAction(tr("Show item"), this);
-	m_show_element  = new QAction(tr("Show slave element"), this);
+	m_show_element  = new QAction(tr("Show slave symbol"), this);
 	m_save_header_state = new QAction(tr("Save the layout"), this);
 	
 	connect(m_show_qtwi, &QAction::triggered, this, [=]()
@@ -206,7 +206,7 @@ QUndoCommand *LinkSingleElementWidget::associatedUndo() const
 QString LinkSingleElementWidget::title() const
 {
 	if (m_element->elementData().m_type & ElementData::AllReport)
-		return tr("Folio referencing");
+		return tr("Sheet referencing");
 	else
 		return tr("Cross Reference (slave)");
 }
@@ -458,17 +458,17 @@ void LinkSingleElementWidget::setUpHeaderLabels()
 		{
 			list << tr("Label")
 			     << tr("Annotation")
-			     << tr("Folio label")
+			     << tr("Sheet label")
 			     << tr("Position")
-			     << tr("Folio title");
+			     << tr("Sheet title");
 		}
 		else
 		{
 			list << tr("Label")
 			     << tr("Annotation")
-			     << tr("Folio number")
+			     << tr("Sheet number")
 			     << tr("Position")
-			     << tr("Folio title");
+			     << tr("Sheet title");
 		}
 	}
 	
@@ -479,22 +479,22 @@ void LinkSingleElementWidget::setUpHeaderLabels()
 			list << tr("Wire number")
 			     << tr("Function")
 			     << tr("Voltage / Protocol")
-			     << tr("Conductor color")
-			     << tr("Conductor section")
-			     << tr("Folio label")
+			     << tr("Wire color")
+			     << tr("Wire section")
+			     << tr("Sheet label")
 			     << tr("Position")
-			     << tr("Folio title");
+			     << tr("Sheet title");
 		}
 		else
 		{
 			list << tr("Wire number")
 			     << tr("Function")
 			     << tr("Voltage / Protocol")
-			     << tr("Conductor color")
-			     << tr("Conductor section")
-			     << tr("Folio number")
+			     << tr("Wire color")
+			     << tr("Wire section")
+			     << tr("Sheet number")
 			     << tr("Position")
-			     << tr("Folio title");
+			     << tr("Sheet title");
 		}
 	}
 	

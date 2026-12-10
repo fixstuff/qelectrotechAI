@@ -159,7 +159,7 @@ bool ElementPictureFactory::build(const ElementsLocation &location,
 		&& QetVersion::currentVersion() < elmt_version)
 	{
 		std::cerr << qPrintable(
-						 QObject::tr("Warning: the element "
+						 QObject::tr("Warning: the symbol "
 									 "has been saved with a more recent"
 									 " version of QElectroTech.")
 						 ) << std::endl;

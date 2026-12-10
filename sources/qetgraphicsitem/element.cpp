@@ -400,7 +400,7 @@ bool Element::buildFromXml(const QDomElement &xml_def_elmt, int *state)
 		&& QetVersion::currentVersion() < elmt_version)
 	{
 		std::cerr << qPrintable(
-						 QObject::tr("Warning: the element"
+						 QObject::tr("Warning: the symbol"
 									 " has been saved with a more"
 									 " recent version of QElectroTech.")
 						 ) << std::endl;

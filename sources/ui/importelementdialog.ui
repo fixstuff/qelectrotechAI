@@ -11,27 +11,27 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Integration of an element</string>
+   <string>Integration of a symbol</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>
     <widget class="QLabel" name="label">
      <property name="text">
-      <string>The element has already been integrated in the project. However, the version you're trying to drop appears to be different. What do you wish to do ?</string>
+      <string>The symbol has already been integrated in the project. However, the version you're trying to drop appears to be different. What do you wish to do ?</string>
      </property>
     </widget>
    </item>
    <item>
     <widget class="QRadioButton" name="m_use_actual_rd">
      <property name="text">
-      <string>Use the already integrated element</string>
+      <string>Use the already integrated symbol</string>
      </property>
     </widget>
    </item>
    <item>
     <widget class="QRadioButton" name="m_use_drop_rb">
      <property name="text">
-      <string>Integrate the dropped element</string>
+      <string>Integrate the dropped symbol</string>
      </property>
      <property name="checkable">
       <bool>true</bool>
@@ -49,14 +49,14 @@
      <item>
       <widget class="QRadioButton" name="m_erase_actual_rb">
        <property name="text">
-        <string>Overwrite the already integrated element</string>
+        <string>Overwrite the already integrated symbol</string>
        </property>
       </widget>
      </item>
      <item>
       <widget class="QRadioButton" name="m_use_both_rb">
        <property name="text">
-        <string>Make the two elements coexist</string>
+        <string>Make the two symbols coexist</string>
        </property>
        <property name="checked">
         <bool>false</bool>

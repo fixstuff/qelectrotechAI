@@ -124,11 +124,48 @@ void renderDiagram(Diagram *diagram, QPainter &painter, const QRectF &target)
 	diagram->setDisplayGuides(was_drawing_guides);
 }
 
-int exportPdf(QETProject &project, const QString &output)
+/// Landscape ANSI paper in points, for a PDF fitted to one paper size.
+QSizeF ansiPaper(const QString &paper)
 {
-	const QList<Diagram *> diagrams = project.diagrams();
+	static const QHash<QString, QSizeF> sizes = {
+		{QStringLiteral("A"), QSizeF(792, 612)},       //  11 x 8.5 in
+		{QStringLiteral("B"), QSizeF(1224, 792)},      //  17 x 11 in
+		{QStringLiteral("C"), QSizeF(1584, 1224)},     //  22 x 17 in
+		{QStringLiteral("D"), QSizeF(2448, 1584)},     //  34 x 22 in
+		{QStringLiteral("E"), QSizeF(3168, 2448)},     //  44 x 34 in
+	};
+	return sizes.value(paper.trimmed().toUpper());
+}
+
+/**
+	@param sheets : 0-based indexes of the sheets to export; empty = all
+	@param paper : empty = every page the size of its sheet (scale 1);
+	A..E = landscape ANSI paper, each sheet fitted and centred with its
+	aspect ratio kept. Cross-reference links to a sheet left out are skipped.
+*/
+int exportPdf(QETProject &project, const QString &output,
+	      const QList<int> &sheets = {}, const QString &paper = QString())
+{
+	QList<Diagram *> diagrams = project.diagrams();
+	if (!sheets.isEmpty())
+	{
+		QList<Diagram *> picked;
+		for (int index : sheets) {
+			if (index < 0 || index >= diagrams.size()) {
+				err << "No sheet " << index << ".\n";
+				return 1;
+			}
+			picked << diagrams.at(index);
+		}
+		diagrams = picked;
+	}
 	if (diagrams.isEmpty()) {
 		err << "No diagrams to export.\n";
+		return 1;
+	}
+	const QSizeF paper_points = ansiPaper(paper);
+	if (!paper.isEmpty() && paper_points.isEmpty()) {
+		err << "Unknown paper '" << paper << "' - use A, B, C, D or E.\n";
 		return 1;
 	}
 
@@ -146,9 +183,11 @@ int exportPdf(QETProject &project, const QString &output)
 	bool first = true;
 	for (Diagram *diagram : diagrams) {
 		const QRect r = diagramRect(diagram);
-		// Match the page to the diagram (in points: 1px @ 96dpi = 0.75pt).
-		const QPageSize page(QSizeF(r.width() * 72.0 / 96.0,
-									r.height() * 72.0 / 96.0),
+		// Match the page to the diagram (in points: 1px @ 96dpi = 0.75pt),
+		// or to the paper asked for.
+		const QPageSize page(paper_points.isEmpty()
+					     ? QSizeF(r.width() * 72.0 / 96.0, r.height() * 72.0 / 96.0)
+					     : paper_points,
 							 QPageSize::Point);
 		writer.setPageSize(page);
 		writer.setPageMargins(QMarginsF(0, 0, 0, 0));
@@ -162,8 +201,16 @@ int exportPdf(QETProject &project, const QString &output)
 		} else {
 			writer.newPage();
 		}
-		const QRectF target(0, 0,
-							writer.width(), writer.height());
+		QRectF target(0, 0, writer.width(), writer.height());
+		if (!paper_points.isEmpty())
+		{
+				// Fit the sheet into the paper, centred, aspect kept: the
+				// links below are mapped through this same rectangle.
+			const qreal fit = qMin(target.width() / r.width(), target.height() / r.height());
+			const QSizeF drawn(r.width() * fit, r.height() * fit);
+			target = QRectF(QPointF((target.width() - drawn.width()) / 2,
+						(target.height() - drawn.height()) / 2), drawn);
+		}
 		renderDiagram(diagram, painter, target);
 
 		// Inject clickable cross-reference / folio-report hyperlinks for this
@@ -191,7 +238,7 @@ int exportPdf(QETProject &project, const QString &output)
 			PdfLinks::PageGeometry geom;
 			geom.sceneToDevice = fit;
 			geom.target        = target;
-			geom.pageBounds    = QRectF(0, 0, target.width(), target.height());
+			geom.pageBounds    = QRectF(0, 0, writer.width(), writer.height());
 			geom.devToPdf = [=](const QPointF &d) -> QPointF {
 				qreal dx = d.x(), dy = d.y();
 				if (!fullPageMode) { dx += paintPx.left(); dy += paintPx.top(); }
@@ -755,6 +802,23 @@ bool isExportRequest(const QStringList &args)
 		if (exportFlags().contains(a))
 			return true;
 	return false;
+}
+
+int exportProject(QETProject &project, const QString &kind, const QString &output,
+		  const QList<int> &sheets, const QString &paper)
+{
+	if (kind == QLatin1String("pdf"))    return exportPdf(project, output, sheets, paper);
+	if (!sheets.isEmpty() || !paper.isEmpty()) {
+		err << "sheets and paper apply to pdf only.\n";
+		return 1;
+	}
+	if (kind == QLatin1String("png") || kind == QLatin1String("svg")) return exportImages(project, kind, output);
+	if (kind == QLatin1String("cables") || kind == QLatin1String("wires")) return exportCsv(project, kind, output);
+	if (kind == QLatin1String("bom"))    return exportBom(project, output);
+	if (kind == QLatin1String("nets"))   return exportNets(project, output);
+	if (kind == QLatin1String("links"))  return exportLinks(project, output);
+	err << "Unknown export kind '" << kind << "'.\n";
+	return 1;
 }
 
 int run(const QStringList &args)

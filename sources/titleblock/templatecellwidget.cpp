@@ -66,7 +66,7 @@ void TitleBlockTemplateCellWidget::initWidgets()
 	name_input_ = new QLineEdit();
 
 	// widgets specific to empty cells
-	empty_label_ = new QLabel(tr("Warning: the edges of empty cells do not appear in the final render on the folio."));
+	empty_label_ = new QLabel(tr("Warning: the edges of empty cells do not appear in the final render on the sheet."));
 
 	// widgets specific to logo cells
 	logo_label_ = new QLabel(tr("Logo"));
@@ -445,19 +445,19 @@ QString TitleBlockTemplateCellWidget::defaultVariablesString() const
 	QString def_var_string = tr(
 		"By default, the following variables are available:"
 		"<ul>"
-		"<li>%{author}: author of the folio</li>"
-		"<li>%{date}: folio date</li>"
-		"<li>%{title}: folio title</li>"
+		"<li>%{author}: author of the sheet</li>"
+		"<li>%{date}: sheet date</li>"
+		"<li>%{title}: sheet title</li>"
 		"<li>%{filename}: file name of the project</li>"
-		"<li>%{plant}: name of the installation (=) in which the folio is located</li>"
-		"<li>%{locmach}: name of the location (+) in which the folio is located</li>"
-		"<li>%{indexrev}: revision index of the folio</li>"
+		"<li>%{plant}: name of the installation (=) in which the sheet is located</li>"
+		"<li>%{locmach}: name of the location (+) in which the sheet is located</li>"
+		"<li>%{indexrev}: revision index of the sheet</li>"
 		"<li>%{version}: version of the software</li>"
-		"<li>%{folio}: folio number</li>"
-		"<li>%{folio-id}: position of the folio in the project</li>"
-		"<li>%{folio-total}: total number of folios in the project</li>"
-		"<li>%{previous-folio-num}: number of the previous folio</li>"
-		"<li>%{next-folio-num}: number of the next folio</li>"
+		"<li>%{sheet}: sheet number</li>"
+		"<li>%{sheet-id}: position of the sheet in the project</li>"
+		"<li>%{sheet-total}: total number of sheets in the project</li>"
+		"<li>%{previous-sheet-num}: number of the previous sheet</li>"
+		"<li>%{next-sheet-num}: number of the next sheet</li>"
 		"<li>%{projecttitle}: title of the project</li>"
 		"<li>%{projectpath}: path of the project</li>"
 		"<li>%{projectfilename}: name of the project file</li>"
@@ -486,7 +486,7 @@ QString TitleBlockTemplateCellWidget::labelValueInformationString() const
 		"title block <em>template</em>, avoid entering raw "
 		"data directly: prefer inserting variables like "
 		"%{variable-name}, which will be replaced afterwards with "
-		"adequate values in the folio."
+		"adequate values in the sheet."
 	);
 	return(lab_val_inf_string);
 }

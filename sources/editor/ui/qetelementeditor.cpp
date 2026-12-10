@@ -243,7 +243,7 @@ void QETElementEditor::fromFile(const QString &filepath)
 		QET::QetMessageBox::warning(
 			this,
 			tr("Read only edition", "message box title"),
-			tr("You are not allowed to modify this element. Thus it will be edited read-only.", "message box content")
+			tr("You are not allowed to modify this symbol. Thus it will be edited read-only.", "message box content")
 		);
 		setReadOnly(true);
 	}
@@ -289,14 +289,14 @@ void QETElementEditor::fromLocation(const ElementsLocation &location)
 {
 	if (!location.isElement()) {
 		QET::QetMessageBox::critical(this,
-									 tr("Non-existent element.", "message box title"),
-									 tr("The chosen virtual path does not match an element.", "message box content"));
+									 tr("Non-existent symbol.", "message box title"),
+									 tr("The chosen virtual path does not match a symbol.", "message box content"));
 		return;
 	}
 	if (!location.exist()) {
 		QET::QetMessageBox::critical(this,
-									 tr("Non-existent element.", "message box title"),
-									 tr("The element does not exist.", "message box content"));
+									 tr("Non-existent symbol.", "message box title"),
+									 tr("The symbol does not exist.", "message box content"));
 		return;
 	}
 
@@ -313,7 +313,7 @@ void QETElementEditor::fromLocation(const ElementsLocation &location)
 	if (!location.isWritable()) {
 		QET::QetMessageBox::warning(this,
 									tr("Read only edition", "message box title"),
-									tr("You are not allowed to modify this element. Thus it will be edited read-only.", "message box content"));
+									tr("You are not allowed to modify this symbol. Thus it will be edited read-only.", "message box content"));
 		setReadOnly(true);
 	}
 	else {
@@ -339,7 +339,7 @@ bool QETElementEditor::toLocation(const ElementsLocation &location)
 	if (!location.setXml(m_elmt_scene -> toXml())) {
 		QET::QetMessageBox::critical(this,
 									 tr("Error", "message box title"),
-									 tr("Unable to save the element", "message box content"));
+									 tr("Unable to save the symbol", "message box content"));
 		return(false);
 	}
 	return(true);
@@ -426,7 +426,7 @@ QString QETElementEditor::getOpenElementFileName(QWidget *parent, const QString 
 		tr("Open a file", "dialog title"),
 		dir.isEmpty() ? QETApp::customElementsDir() : dir,
 		tr(
-			"QElectroTech elements (*.elmt);;"
+			"QElectroTech symbols (*.elmt);;"
 			"XML files (*.xml);;"
 			"All files (*)",
 			"filetypes allowed when opening an element file"
@@ -746,8 +746,8 @@ bool QETElementEditor::checkElement()
 		warnings << qMakePair(
 			tr("Missing terminal", "warning title"),
 							  tr(
-								  "<br>Without terminal, the element can not be"
-								  " connected to other elements via conductors.",
+								  "<br>Without terminal, the symbol can not be"
+								  " connected to other symbols via wires.",
 			"warning description"
 							  )
 		);
@@ -768,9 +768,9 @@ bool QETElementEditor::checkElement()
 		if (terminal != 1) {
 			errors << qMakePair (tr("Missing terminal"),
 								 tr("<br><b>Error</b>:"
-								 "<br>Folio reports must have only one terminal."
+								 "<br>Sheet references must have only one terminal."
 								 "<br><b>Solution</b>:"
-								 "<br>Check that the element has only one terminal"));
+								 "<br>Check that the symbol has only one terminal"));
 		}
 	}
 
@@ -789,9 +789,9 @@ bool QETElementEditor::checkElement()
 		if (terminal != 1) {
 			errors << qMakePair (tr("Incorrect number of terminals"),
 								 tr("<br><b>Error</b>:"
-								 "<br>Conductor definitions can only have one terminal."
+								 "<br>Wire definitions can only have one terminal."
 								 "<br><b>Solution</b>:"
-								 "<br>Verify that the element has only one terminal"));
+								 "<br>Verify that the symbol has only one terminal"));
 		}
 	}
 
@@ -800,7 +800,7 @@ bool QETElementEditor::checkElement()
 	}
 
 		// Display warnings
-	QString dialog_message = tr("The verification of this element generated", "message box content");
+	QString dialog_message = tr("The verification of this symbol generated", "message box content");
 
 	if (errors.size()) {
 		dialog_message += QString(tr(" %n error(s)", "errors", errors.size()));
@@ -909,10 +909,10 @@ bool QETElementEditor::canClose()
 		//First ask user to save
 	QMessageBox::StandardButton answer = QET::QetMessageBox::question(
 		this,
-		tr("Save current element?", "dialog title"),
+		tr("Save current symbol?", "dialog title"),
 		QString(
 			tr(
-				"Do you wish to save the element %1?",
+				"Do you wish to save the symbol %1?",
 				"dialog content - %1 is an element name"
 			)
 		).arg(m_elmt_scene->elementData().m_names_list.name()),
@@ -1071,8 +1071,8 @@ void QETElementEditor::setupActions()
 	connect(add_dynamic_text_field, &QAction::triggered, [this]() {m_elmt_scene->setEventInterface(new ESEventAddDynamicTextField(m_elmt_scene));});
 
 	add_polygon -> setStatusTip(tr("Double-click to finish the shape, Right click to cancel the last point"));
-	add_text    -> setStatusTip(tr("Add non-editable element text in diagrams"));
-	add_dynamic_text_field -> setStatusTip(tr("Add element text that can be edited in diagrams"));
+	add_text    -> setStatusTip(tr("Add non-editable symbol text in diagrams"));
+	add_dynamic_text_field -> setStatusTip(tr("Add symbol text that can be edited in diagrams"));
 
 	auto parts_toolbar =  addToolBar(tr("Parts", "toolbar title"));
 	parts_toolbar -> setAllowedAreas(Qt::AllToolBarAreas);
@@ -1192,7 +1192,7 @@ void QETElementEditor::initGui()
 	updateInformations();
 	fillPartsList();
 
-	statusBar()->showMessage(tr("Elements Editor", "status bar message"));
+	statusBar()->showMessage(tr("Symbols Editor", "status bar message"));
 }
 
 /**
@@ -1336,7 +1336,7 @@ bool QETElementEditor::on_m_save_as_file_action_triggered()
 						 tr("Save as", "dialog title"),
 						 m_file_name.isEmpty() ? QETApp::customElementsDir() : QDir(m_file_name).absolutePath(),
 						 tr(
-							 "QElectroTech elements (*.elmt)",
+							 "QElectroTech symbols (*.elmt)",
 							 "filetypes allowed when saving an element file"
 		)
 						 );
@@ -1369,8 +1369,8 @@ void QETElementEditor::on_m_reload_action_triggered()
 	//If user already edit the element, ask confirmation to reload
 	if (!m_elmt_scene -> undoStack().isClean()) {
 		QMessageBox::StandardButton answer = QET::QetMessageBox::question(this,
-																		  tr("Reload element", "dialog title"),
-																		  tr("This element has been modified since last save. If you reload it, these changes will be lost. Do you really want to reload this element?", "dialog content"),
+																		  tr("Reload symbol", "dialog title"),
+																		  tr("This symbol has been modified since last save. If you reload it, these changes will be lost. Do you really want to reload this symbol?", "dialog content"),
 																		  QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
 																		  QMessageBox::Cancel);
 		if (answer != QMessageBox::Yes){
@@ -1438,14 +1438,14 @@ void QETElementEditor::on_m_paste_from_element_action_triggered()
 
 	if (!location.isElement()) {
 		QET::QetMessageBox::critical(this,
-									 tr("Non-existent element.", "message box title"),
-									 tr("The chosen virtual path does not match an element.", "message box content"));
+									 tr("Non-existent symbol.", "message box title"),
+									 tr("The chosen virtual path does not match a symbol.", "message box content"));
 		return;
 	}
 	if (!location.exist()) {
 		QET::QetMessageBox::critical(this,
-									 tr("Non-existent element.", "message box title"),
-									 tr("The element does not exist.", "message box content"));
+									 tr("Non-existent symbol.", "message box title"),
+									 tr("The symbol does not exist.", "message box content"));
 		return;
 	}
 
@@ -1523,9 +1523,9 @@ void QETElementEditor::on_m_import_scaled_element_triggered()
 	if (ElementScalerIsPresent(true, this))
 	{
 		QString file_path{QFileDialog::getOpenFileName(this,
-													   tr("Import an element to resize"),
+													   tr("Import a symbol to resize"),
 													   QETApp::documentDir(),
-													   tr("QElectroTech elements (*.elmt)"))};
+													   tr("QElectroTech symbols (*.elmt)"))};
 		if (file_path.isEmpty()) {
 			return;
 		}

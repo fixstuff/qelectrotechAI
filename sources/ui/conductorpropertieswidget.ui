@@ -62,7 +62,7 @@
               <item row="3" column="3">
                <widget class="QLabel" name="label_4">
                 <property name="text">
-                 <string>Conductor color</string>
+                 <string>Wire color</string>
                 </property>
                </widget>
               </item>
@@ -128,7 +128,7 @@
               <item row="4" column="3">
                <widget class="QLabel" name="label_5">
                 <property name="text">
-                 <string>Conductor section</string>
+                 <string>Wire section</string>
                 </property>
                </widget>
               </item>
@@ -151,7 +151,7 @@
                  <string>Activate the option text by potential</string>
                 </property>
                 <property name="text">
-                 <string>Show one text per folio potential. </string>
+                 <string>Show one text per sheet potential. </string>
                 </property>
                </widget>
               </item>
@@ -181,7 +181,7 @@
                 <item row="0" column="0" colspan="2">
                  <widget class="QLabel" name="label_3">
                   <property name="text">
-                   <string>Position and rotation of the conductor text:</string>
+                   <string>Position and rotation of the wire text:</string>
                   </property>
                   <property name="alignment">
                    <set>Qt::AlignHCenter|Qt::AlignTop</set>
@@ -483,7 +483,7 @@
        <item row="1" column="0">
         <widget class="QLabel" name="label_7">
          <property name="toolTip">
-          <string>Conductor style</string>
+          <string>Wire style</string>
          </property>
          <property name="text">
           <string>Style:</string>
@@ -554,14 +554,14 @@
        <item row="1" column="1">
         <widget class="QComboBox" name="m_line_style_cb">
          <property name="toolTip">
-          <string>Conductor style</string>
+          <string>Wire style</string>
          </property>
         </widget>
        </item>
        <item row="0" column="0">
         <widget class="QLabel" name="label_6">
          <property name="toolTip">
-          <string>Conductor color</string>
+          <string>Wire color</string>
          </property>
          <property name="text">
           <string>Color:</string>

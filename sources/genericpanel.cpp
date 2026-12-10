@@ -218,9 +218,9 @@ QTreeWidgetItem *GenericPanel::updateProjectItem(QTreeWidgetItem *project_qtwi,
 	}
 	project_qtwi -> setToolTip(0, final_tooltip);
 	QString project_whatsthis = tr("This is a QElectroTech project, "
-		"ie. a .qet file containing several folios. "
-		"It also embeds elements and title block "
-		"templates used in the folios.",
+		"ie. a .qet file containing several sheets. "
+		"It also embeds symbols and title block "
+		"templates used in the sheets.",
 		"\"What's this\" tip");
 	project_qtwi -> setWhatsThis(0, project_whatsthis);
 	return(updateItem(project_qtwi, options, freshly_created));
@@ -345,7 +345,7 @@ QTreeWidgetItem *GenericPanel::updateDiagramItem(QTreeWidgetItem *diagram_qtwi,
 	QString displayed_title = diagram -> title();
 	if (displayed_title.isEmpty())
 	{
-		displayed_title = tr("Untitled folio",
+		displayed_title = tr("Untitled sheet",
 				     "Fallback label when a diagram has no title");
 	}
 
@@ -637,7 +637,7 @@ QTreeWidgetItem *GenericPanel::updateTemplateItem(
 		   "used to display a title block template").arg(
 					    tb_template.name()));
 	QString tbt_whatsthis = tr(
-		"This is a title block template, which can be applied to a folio.",
+		"This is a title block template, which can be applied to a sheet.",
 		"\"What's this\" tip"
 	);
 	tb_template_qtwi -> setWhatsThis(0, tbt_whatsthis);

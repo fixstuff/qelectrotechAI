@@ -113,7 +113,7 @@ void ConductorAutoNumerotation::applyText(const QString& t)
 					undo);
 		undo->setText(
 			QObject::tr(
-				"Edit conductor properties",
+				"Edit wire properties",
 				"undo caption"));
 	}
 
@@ -122,7 +122,7 @@ void ConductorAutoNumerotation::applyText(const QString& t)
 		if (!m_parent_undo)
 			undo->setText(
 				QObject::tr(
-					"Edit the properties of several conductors",
+					"Edit the properties of several wires",
 					"undo caption"));
 
 		foreach (Conductor *cond, conductor_list)

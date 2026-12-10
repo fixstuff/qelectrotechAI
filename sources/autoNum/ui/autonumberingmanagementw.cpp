@@ -214,12 +214,12 @@ void AutoNumberingManagementW::on_buttonBox_clicked(QAbstractButton *button)
 						this,
 						tr("Auto Numbering Management", "title window"),
 						tr("In this menu you can set whether you want the auto numberings to be updated or not."
-						   " For element auto numbering you have 4 options of update policy:\n"
-						   "-Both: both new and existent element labels will be updated. This is the default option.\n"
-						   "-Update only new: only new created elements will be updated. Existent element labels will be frozen.\n"
-						   "-Update only existent: only existent elements will be updated. New elements will be assigned "
+						   " For symbol auto numbering you have 4 options of update policy:\n"
+						   "-Both: both new and existent symbol labels will be updated. This is the default option.\n"
+						   "-Update only new: only new created symbols will be updated. Existent symbol labels will be frozen.\n"
+						   "-Update only existent: only existent symbols will be updated. New symbols will be assigned "
 						   "their formula but will not update once created.\n"
-						   "-Disable: both new and existent element labels will not be updated. This is valid for new folios as well.\n"
+						   "-Disable: both new and existent symbol labels will not be updated. This is valid for new sheets as well.\n"
 						   "Note: these options DO NOT allow or block auto numberings, only their update policy."
 						   ));
 			break;

@@ -140,8 +140,13 @@ Conductor::Conductor(Terminal *p1, Terminal* p2) :
 Conductor::~Conductor()
 {
 	removeHandler();
-	terminal1->removeConductor(this);
-	terminal2->removeConductor(this);
+		//A terminal that is already gone has nothing to be removed from.
+	if (terminal1) {
+		terminal1->removeConductor(this);
+	}
+	if (terminal2) {
+		terminal2->removeConductor(this);
+	}
 	deleteSegments();
 }
 
@@ -1657,12 +1662,12 @@ void Conductor::displayedTextChanged()
 	new_value.setValue(new_properties);
 
 
-	QUndoCommand *undo = new QUndoCommand(tr("Edit conductor properties", "undo caption"));
+	QUndoCommand *undo = new QUndoCommand(tr("Edit wire properties", "undo caption"));
 	new QPropertyUndoCommand(this, "properties", old_value, new_value, undo);
 
 	if (!relatedPotentialConductors().isEmpty())
 	{
-		undo->setText(tr("Edit the properties of several conductors", "undo caption"));
+		undo->setText(tr("Edit the properties of several wires", "undo caption"));
 
 		foreach (Conductor *potential_conductor, relatedPotentialConductors())
 		{
@@ -1989,6 +1994,131 @@ void Conductor::setProfiles(const ConductorProfilesGroup &cpg) {
 	if (properties().type == ConductorProperties::Multi) {
 		calculateTextItemPosition();
 	}
+}
+
+/**
+	@brief Conductor::pathType
+	The corner the current route is filed under. A conductor keeps one profile
+	per relative position of its two terminals, so a route set now is
+	remembered for this arrangement and regenerated for the others.
+*/
+Qt::Corner Conductor::pathType() const
+{
+	return currentPathType();
+}
+
+/**
+	@brief Conductor::pathPoints
+	The route as it is drawn now: corner points, terminal to terminal.
+*/
+QList<QPointF> Conductor::pathPoints() const
+{
+	return segmentsToPoints();
+}
+
+/**
+	@brief Conductor::setPathPoints
+	Give the conductor an explicit route, exactly as dragging its segments by
+	hand would.
+
+	QElectroTech stores a route as a chain of alternating horizontal and
+	vertical segments anchored at the two terminals, so the list has to run
+	terminal to terminal and every step must be purely horizontal or purely
+	vertical. The list is forgiving otherwise: zero-length steps are dropped,
+	consecutive steps running the same way are merged, and a list given in the
+	other direction is reversed rather than refused.
+
+	@param points corner points, both ends included
+	@param error filled with the reason when the route is refused
+	@return true when the route was applied
+*/
+bool Conductor::setPathPoints(const QList<QPointF> &points, QString *error)
+{
+	auto refuse = [error](const QString &why) {
+		if (error) *error = why;
+		return false;
+	};
+		//Scene coordinates are whole pixels in practice; a loose tolerance
+		//keeps a caller from having to reproduce docking points exactly.
+	auto same = [](qreal a, qreal b) { return qAbs(a - b) < 0.001; };
+	auto samePoint = [](const QPointF &a, const QPointF &b) {
+		return qAbs(a.x() - b.x()) <= 1.0 && qAbs(a.y() - b.y()) <= 1.0;
+	};
+
+	if (points.size() < 2) {
+		return refuse(QStringLiteral("a route needs at least two points"));
+	}
+
+	QList<QPointF> pts;
+	pts << points.first();
+	for (int i = 1 ; i < points.size() ; ++ i)
+	{
+		const QPointF p = points.at(i);
+		const QPointF last = pts.last();
+		const bool moves_x = !same(p.x(), last.x());
+		const bool moves_y = !same(p.y(), last.y());
+		if (!moves_x && !moves_y) {
+			continue;
+		}
+		if (moves_x && moves_y) {
+			return refuse(QStringLiteral(
+				"step %1 is diagonal (%2,%3)->(%4,%5): every step must be "
+				"horizontal or vertical")
+					.arg(i).arg(last.x()).arg(last.y()).arg(p.x()).arg(p.y()));
+		}
+		if (pts.size() >= 2)
+		{
+			const QPointF prev = pts.at(pts.size() - 2);
+			const bool prev_moves_x = !same(last.x(), prev.x());
+			if (prev_moves_x == moves_x) {
+				pts.removeLast();	//same direction: extend the previous step
+			}
+		}
+		pts << p;
+	}
+
+	if (pts.size() < 2) {
+		return refuse(QStringLiteral("the route has no length"));
+	}
+
+		//The route has to meet the terminals, or the drawn conductor would
+		//not touch what it connects.
+	const QPointF start = terminal1 -> dockConductor();
+	const QPointF end   = terminal2 -> dockConductor();
+	if (samePoint(pts.first(), end) && samePoint(pts.last(), start))
+	{
+		QList<QPointF> flipped;
+		for (int i = pts.size() - 1 ; i >= 0 ; -- i) {
+			flipped << pts.at(i);
+		}
+		pts = flipped;
+	}
+	else if (!(samePoint(pts.first(), start) && samePoint(pts.last(), end)))
+	{
+		return refuse(QStringLiteral(
+			"the route must run between the two terminals, (%1, %2) and "
+			"(%3, %4); it runs (%5, %6) to (%7, %8)")
+				.arg(start.x()).arg(start.y()).arg(end.x()).arg(end.y())
+				.arg(pts.first().x()).arg(pts.first().y())
+				.arg(pts.last().x()).arg(pts.last().y()));
+	}
+
+	ConductorProfile profile;
+	profile.beginOrientation = terminal1 -> orientation();
+	profile.endOrientation   = terminal2 -> orientation();
+	for (int i = 0 ; i < pts.size() - 1 ; ++ i)
+	{
+		const QPointF a = pts.at(i);
+		const QPointF b = pts.at(i + 1);
+		const qreal dx = b.x() - a.x();
+		const qreal dy = b.y() - a.y();
+		const bool horizontal = !same(dx, 0);
+		profile.segments << new ConductorSegmentProfile(
+					horizontal ? dx : dy, horizontal);
+	}
+
+	setProfile(profile, currentPathType());
+	return true;
 }
 
 /// Supprime les segments

@@ -17,7 +17,7 @@
    <item>
     <widget class="QGroupBox" name="report_label_gb">
      <property name="title">
-      <string>Label of folio referencing</string>
+      <string>Label of sheet referencing</string>
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_2">
       <item>
@@ -32,10 +32,10 @@
         <item>
          <widget class="QLabel" name="label_">
           <property name="text">
-           <string>You can define a custom label for folio referencings.
+           <string>You can define a custom label for sheet referencings.
 Create your own text using the following variables:
-%f: the folio position in the project
-%F: the folio number
+%f: the sheet position in the project
+%F: the sheet number
 %M: the installation
 %LM: the location
 %l: the line number

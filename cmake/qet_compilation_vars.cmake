@@ -233,6 +233,14 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/autoNum/numerotationcontextcommands.h
   ${QET_DIR}/sources/autoNum/numerotationcontext.cpp
   ${QET_DIR}/sources/autoNum/numerotationcontext.h
+  ${QET_DIR}/sources/autoNum/wirerenumber.cpp
+  ${QET_DIR}/sources/autoNum/wirerenumber.h
+  ${QET_DIR}/sources/autoNum/ui/wirerenumberdialog.cpp
+  ${QET_DIR}/sources/autoNum/ui/wirerenumberdialog.h
+  ${QET_DIR}/sources/autoNum/symbolrenumber.cpp
+  ${QET_DIR}/sources/autoNum/symbolrenumber.h
+  ${QET_DIR}/sources/autoNum/ui/symbolrenumberdialog.cpp
+  ${QET_DIR}/sources/autoNum/ui/symbolrenumberdialog.h
   ${QET_DIR}/sources/autoNum/ui/autonumberingdockwidget.cpp
   ${QET_DIR}/sources/autoNum/ui/autonumberingdockwidget.h
   ${QET_DIR}/sources/autoNum/ui/autonumberingmanagementw.cpp

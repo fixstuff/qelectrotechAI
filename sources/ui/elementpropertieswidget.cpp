@@ -361,13 +361,13 @@ void ElementPropertiesWidget::addGeneralWidget()
 */
 QWidget *ElementPropertiesWidget::generalWidget()
 {
-	QString description_string(tr("Element\n"));
+	QString description_string(tr("Symbol\n"));
 
 		// some element characteristic
 	description_string += QString(tr("Name: %1\n")).arg(m_element -> name());
 	int folio_index = m_diagram -> folioIndex();
 	if (folio_index != -1) {
-		description_string += QString(tr("Folio: %1\n")).arg(folio_index + 1);
+		description_string += QString(tr("Sheet: %1\n")).arg(folio_index + 1);
 	}
 	description_string += QString(tr("Type: %1\n")).arg(m_element->elementData().typeToString());
 	description_string += QString(tr("Sub-type: %1\n")).arg(m_element ->kindInformations()["type"].toString());
@@ -400,7 +400,7 @@ QWidget *ElementPropertiesWidget::generalWidget()
 		//button widget
 	QPushButton *find_in_panel = new QPushButton(QET::Icons::ZoomDraw, tr("Find in the panel"), general_widget);
 	connect(find_in_panel, SIGNAL(clicked()), this, SLOT(findInPanel()));
-	QPushButton *edit_element = new QPushButton(QET::Icons::ElementEdit, tr("Edit element"), general_widget);
+	QPushButton *edit_element = new QPushButton(QET::Icons::ElementEdit, tr("Edit symbol"), general_widget);
 	connect(edit_element, SIGNAL(clicked()), this, SLOT(editElement()));
 	QHBoxLayout *hlayout_ = new QHBoxLayout;
 	hlayout_->addWidget(find_in_panel);

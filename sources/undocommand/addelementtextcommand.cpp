@@ -41,7 +41,7 @@ AddElementTextCommand::AddElementTextCommand(Element *element,
 	m_element(element),
 	m_text(deti)
 {
-	setText(QObject::tr("Add element text"));
+	setText(QObject::tr("Add symbol text"));
 }
 
 /**
@@ -92,7 +92,7 @@ AddTextsGroupCommand::AddTextsGroupCommand(Element *element,
 	m_element(element),
 	m_name(std::move(groupe_name))
 {
-	setText(QObject::tr("Add a group of element texts"));
+	setText(QObject::tr("Add a group of symbol texts"));
 }
 
 /**
@@ -110,7 +110,7 @@ AddTextsGroupCommand::AddTextsGroupCommand(Element *element,
 	m_element(element),
 	m_dom_element(dom_element)
 {
-	setText(QObject::tr("Add a group of element texts"));
+	setText(QObject::tr("Add a group of symbol texts"));
 }
 
 /**
@@ -140,7 +140,7 @@ AddTextsGroupCommand::AddTextsGroupCommand(
 		}
 	}
 	
-	setText(QObject::tr("Group element texts"));
+	setText(QObject::tr("Group symbol texts"));
 }
 
 /**
@@ -216,7 +216,7 @@ RemoveTextsGroupCommand::RemoveTextsGroupCommand(Element *element,
 	m_element(element),
 	m_group(group)
 {
-	setText(QObject::tr("Delete a group of element texts"));
+	setText(QObject::tr("Delete a group of symbol texts"));
 	
 	for(DynamicElementTextItem *deti : group->texts())
 		m_text_list.append(deti);
@@ -280,7 +280,7 @@ AddTextToGroupCommand::AddTextToGroupCommand(DynamicElementTextItem *text,
 	m_group(group),
 	m_element(group->parentElement())
 {
-	setText(QObject::tr("Insert element text into a text group"));
+	setText(QObject::tr("Insert symbol text into a text group"));
 }
 
 /**
@@ -340,7 +340,7 @@ RemoveTextFromGroupCommand::RemoveTextFromGroupCommand(
 	m_group(group),
 	m_element(group->parentElement())
 {
-	setText(QObject::tr("Remove an element text from a group of texts"));
+	setText(QObject::tr("Remove a symbol text from a group of texts"));
 }
 
 /**

@@ -95,7 +95,7 @@ void AboutQETDialog::setAuthors()
 	addAuthor(ui->m_author_label, "David Varley",       "David.Varley@cborn.com",          tr("Development"));
 	addAuthor(ui->m_author_label, "Damian Caceres",     "damiancaceresmoreno@yahoo.es",    tr("Development"));
 	addAuthor(ui->m_author_label, "Martin Marmsoler",   "martin.marmsoler@gmail.com",      tr("Development"));
-	addAuthor(ui->m_author_label, "Sébastien Deffaux",  "s.deffaux@live.fr",               tr("Collection"));
+	addAuthor(ui->m_author_label, "Sébastien Deffaux",  "s.deffaux@live.fr",               tr("Library"));
 }
 
 /**
@@ -157,7 +157,7 @@ void AboutQETDialog::setContributors()
 	addAuthor(ui->m_contrib_label, "Fernando Mateu Palou de Comasema", "fdomateu@gmail.com",     tr("Documentation"));
 	addAuthor(ui->m_contrib_label, "Arun Kishore Eswara", "eswara.arun@gmail.com",               tr("Documentation"));
 	addAuthor(ui->m_contrib_label, "René Negre",          "runsys@qelectrotech.org",             tr("Development"));
-	addAuthor(ui->m_contrib_label, "Nuri",                "nuri@qelectrotech.org",               tr("Collection of elements"));
+	addAuthor(ui->m_contrib_label, "Nuri",                "nuri@qelectrotech.org",               tr("Symbol library"));
 	addAuthor(ui->m_contrib_label, "Maximilian Federle",   "",                                   tr("Snap package"));
 }
 
@@ -174,13 +174,13 @@ void AboutQETDialog::setVersion()
 
 void AboutQETDialog::setAnnexProject()
 {
-	addLibrary(ui->m_annex_project_label, tr("Elements resizer", "Element scaler"),
+	addLibrary(ui->m_annex_project_label, tr("Symbols resizer", "Element scaler"),
 	 "https://github.com/plc-user/QET_ElementScaler");
-	addLibrary(ui->m_annex_project_label, tr("Lambda element generator", "Lambda element generator"),
+	addLibrary(ui->m_annex_project_label, tr("Lambda symbol generator", "Lambda element generator"),
 	 "https://github.com/asnigma/qet_gen_element");
-	addLibrary(ui->m_annex_project_label, tr("DXF Element Converter", "Dxf2elmt"),
+	addLibrary(ui->m_annex_project_label, tr("DXF Symbol Converter", "Dxf2elmt"),
 	 "https://github.com/Vadoola/dxf2elmt");
-	addLibrary(ui->m_annex_project_label, tr("Elements translation tool", "Qet_translate"),
+	addLibrary(ui->m_annex_project_label, tr("Symbols translation tool", "Qet_translate"),
 	 "https://qelectrotech.org/forum/viewtopic.php?pid=16027#p16027");
 
 }
