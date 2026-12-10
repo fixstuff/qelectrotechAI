@@ -36,7 +36,9 @@ QString instructions()
 	return QStringLiteral(
 		"You are driving a live QElectroTech electrical schematic editor. "
 		"Every tool acts on the projects the user has open right now, on the "
-		"GUI thread, and every change lands on the sheet's undo stack.\n\n"
+		"GUI thread. Drawing changes land on the project's undo stack; sheet and "
+		"project setup (add_sheet, set_sheet, duplicate_sheet, move_sheet, "
+		"delete_sheet, project_defaults) does not and cannot be undone.\n\n"
 		"Workflow this channel is built for: you do project and sheet setup "
 		"and place the symbols, the user moves them and draws the wires, then "
 		"you come back to label, number and tabulate what they built. "

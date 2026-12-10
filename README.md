@@ -6,78 +6,109 @@ assistants can drive it. The running editor serves an "AI control channel" on
 `http://127.0.0.1:8390/mcp`. An MCP client on the same computer can open
 projects, place symbols, draw and number wires, fill in symbol information, add
 bill-of-materials and wire-list tables, and render the sheets to check its work.
-Commands run in the editor the user has open, and drawing changes land on its
-undo stack. A few sheet-level operations are not undoable, as in the editor
-itself; each tool's description says so.
+Commands run in the editor the user has open. Drawing changes (symbols, wires,
+texts, tables, shapes, pictures, numbering) land on its undo stack. Sheet and
+project setup does not: `add_sheet`, `set_sheet`, `duplicate_sheet`,
+`move_sheet`, `delete_sheet` and `project_defaults` cannot be undone with
+`undo` or Ctrl+Z.
 
 ![The editor showing the Emergency Stop Circuit sheet of the stock industrial example](docs/screenshots/editor.png)
 
-## Branches
+## This fork
 
-`master` carries the MCP server and the first tool set. The rest of the work
-sits on feature branches. Each branch is stacked on the one before it, so
-`export-project` contains all of them. None of them is merged into `master` yet.
+`master` carries everything: the MCP server inside the application, the
+Settings page and all 57 tools, named in US drafting terms (sheet, symbol,
+wire). The work was built on a stack of feature branches (`ai-channel`,
+`sheet-text-links`, `wire-renumber`, `component-renumber`, `copy-symbols`,
+`project-defaults`, `export-project`), all merged into `master`; they remain
+only as history.
 
-| Branch | Adds, on top of the branch above |
-| --- | --- |
-| `master` | The MCP server inside the application, the Settings page, 25 tools (listed below). |
-| `ai-channel` | Renames the tools to plain terms (folio → sheet, element → symbol, conductor → wire), and adds 26 more: `close_project`, `duplicate_sheet`, `delete_sheet`, `delete_symbols`, `unlink_symbols`, `add_symbol_text`, `delete_wires`, text, table, shape and image editing, `check_sheet` (a drafting-rule audit), `undo`, `redo`, `undo_history` and `read_log`. 51 tools. |
-| `sheet-text-links` | `move_sheet`; `set_text` and `move_table` really move the item; `list_symbols` reports links. |
-| `wire-renumber` | `renumber_wires`: renumber every wire in a chosen style, with a preview, as one undo step. |
-| `component-renumber` | `renumber_symbols`: recount device tags in their current style, as one undo step. |
-| `copy-symbols` | `copy_symbols`: the editor's copy and paste, wires included. |
-| `project-defaults` | `project_defaults`: the title block, grid and wire properties a new sheet starts with. |
-| `export-project` | `export_project`: PDF, PNG, SVG, CSV and JSON exports of the open project. 57 tools. |
+Also in `master`: an earlier command-line transport
+(`qelectrotech --ai-cmd '<json>'`) and the `english-native` work, which makes
+English the source language of the user interface and removes the translation
+files and tooling. **This fork's UI is English only.** The user interface uses
+US drafting vocabulary (sheet, symbol, wire, library, bill of materials) in
+place of QET's French-derived terms (folio, element, conductor, collection,
+nomenclature). The old tool and field names are still accepted and mapped to
+the new ones.
 
-Already in `master`: an earlier command-line transport
-(`qelectrotech --ai-cmd '<json>'`) and the `english-native` work, which makes English the source language of the user
-interface and removes the translation files and tooling. **This fork's UI is
-English only.**
+### Automatic wire creation is off by default (this fork)
+
+Upstream starts every project with "Automatic wire creation" on, so moving
+or dropping a single symbol draws a wire between any of its free terminals
+and the nearest opposed free terminal — anywhere along that pin's line
+across the sheet, not within a snap radius. On a drawing where a terminal
+strip faces a block, that silently connects a spare strip position to
+whatever pin shares its y, and the wire it makes carries no number and no
+function. This fork defaults the flag off; the toolbar button (the
+"Automatic wire creation" toggle in the Diagram toolbar) still turns it on
+per project.
 
 ## What you can do
 
 The running server lists its tools with `tools/list` (or the `capabilities`
-tool). These are the 25 tools on `master`:
+tool), each with its description and JSON Schema. The 57 tools:
 
 **Projects**
 
 - `list_projects`: the open projects and the index other tools use.
-- `new_project`, `open_project`, `save_project`: project life cycle.
+- `new_project`, `open_project`, `save_project`, `close_project`: project life cycle. `close_project` refuses unsaved changes unless told to discard them.
+- `project_defaults`: the title block, grid and wire properties a new sheet starts with, and the project's title.
+- `export_project`: PDF, PNG and SVG of the sheets; bill of materials, cable and wire lists as CSV; nets as JSON; links as CSV. Unsaved changes included.
 
-**Sheets (folios)**
+**Sheets**
 
-- `add_folio`, `set_folio`, `list_folios`: add sheets and set their title block and grid.
+- `add_sheet`, `set_sheet`, `list_sheets`: add sheets and set their title block and grid (`size` picks an ANSI A–E preset).
+- `duplicate_sheet`, `move_sheet`, `delete_sheet`: copy a sheet with everything on it, reorder sheets (cross references follow), delete a sheet.
+- `check_sheet`: audit a sheet against drafting rules (wires over symbols, overlaps, unnumbered wires between devices).
 
-**Symbols (elements)**
+**Symbols**
 
-- `add_element`: place a symbol from the stock collection or the user's own.
-- `move_element`, `move_element_text`: move or rotate a symbol, or move one of its texts.
-- `set_element_info`: designation, manufacturer, reference, label and the other fields that feed the bill of materials.
-- `link_elements`: link sheet-reference arrows and master/slave pairs (a coil and its contacts), which adds the cross references.
-- `list_elements`: every placed symbol with position, bounding box, texts and terminals.
-- `add_text`: a free text on a sheet.
+- `add_symbol`: place a symbol from the stock library or the user's own.
+- `move_symbol`, `move_symbol_text`, `add_symbol_text`: move or rotate a symbol, move one of its texts, or attach a text to it.
+- `set_symbol_info`: designation, manufacturer, reference, label and the other fields that feed the bill of materials.
+- `link_symbols`, `unlink_symbols`: sheet-reference arrows and master/slave pairs (a coil and its contacts), which carry the cross references.
+- `list_symbols`: every placed symbol with position, bounding box, texts, terminals and links.
+- `copy_symbols`: the editor's copy and paste, wires between the copied symbols included.
+- `delete_symbols`: delete symbols and the wires on them.
+- `renumber_symbols`: recount device tags in their current style, with a preview, as one undo step.
 
-**Wires (conductors)**
+**Wires**
 
-- `add_conductor`: draw a wire between two terminals, as drawing it by hand would.
-- `list_conductors`: every wire with its number, both ends and its route.
-- `set_conductor`, `autonum_conductors`: label wires, or number them once per potential.
+- `add_wire`: draw a wire between two terminals, as drawing it by hand would.
+- `list_wires`: every wire with its number, both ends and its route.
+- `set_wire`, `delete_wires`: label, restyle or delete wires.
+- `autonum_wires`: number wires once per potential.
+- `renumber_wires`: renumber every wire in a chosen style, with a preview, as one undo step.
 
-**Tables, data and pictures**
+**Texts, shapes and pictures**
 
-- `add_table`: a live bill of materials, sheet summary or wire list.
+- `add_text`, `list_texts`, `set_text`, `delete_texts`: free texts on a sheet.
+- `add_shape`, `list_shapes`, `set_shape`, `delete_shapes`: lines, rectangles, ellipses and polygons (enclosure outlines, rails, boundaries).
+- `add_image`, `list_images`, `move_image`, `delete_images`: pictures (PNG, JPG, BMP, SVG).
+
+**Tables and data**
+
+- `add_table`, `list_tables`, `move_table`, `delete_tables`: live bill-of-materials, sheet-summary and wire-list tables.
 - `query`: run one SELECT over the project database. `update_database` rebuilds that database from the sheets.
-- `render_folio`: a PNG of a sheet, returned to the client as an image.
+
+**Looking at the work**
+
+- `render_sheet`: a PNG of a sheet, returned to the client as an image.
 - `screenshot`: a PNG of the editor window.
+- `read_log`: the last lines of the editor's log.
+
+**Undo**
+
+- `undo`, `redo`, `undo_history`: the project's undo stack, the same one Ctrl+Z uses.
 
 **Plumbing**
 
 - `batch`: run many commands in one call. A real drawing is hundreds of commands.
 - `capabilities`: the same list as `tools/list`.
 
-The branches above add the rest. The screenshots below were taken with a
-build of `export-project`, so they use its tool names (`render_sheet`,
-`add_symbol`, `add_wire`).
+The screenshots below were taken with a build of `master`. The settings page
+text has since been reworded to say which changes can be undone.
 
 ## Screenshots
 
@@ -106,7 +137,7 @@ already links.
 ```sh
 git clone --recursive <this repository> qelectrotech
 cd qelectrotech
-git checkout master            # or export-project for every tool
+git checkout master
 git submodule update --init --recursive
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
 cmake --build build -j"$(nproc)"

@@ -5408,8 +5408,9 @@ QJsonArray AiCommands::toolSpecs()
 		 {"discard", "boolean", "drop unsaved changes instead of refusing (default false)"}});
 
 	tools << toolSpec("add_sheet",
-		"Append or insert a sheet (a sheet) and set its title block and grid in "
-		"the same call. Returns the sheet with its index and grid geometry.",
+		"Append or insert a sheet and set its title block and grid in the same "
+		"call. Returns the sheet with its index and grid geometry. Not "
+		"undoable.",
 		joined(QList<FieldSpec>{projectField(),
 		 {"index", "integer", "insert position; default: append at the end"}},
 		 titleBlockFields()));
@@ -5428,7 +5429,8 @@ QJsonArray AiCommands::toolSpecs()
 		 titleBlockFields()));
 
 	tools << toolSpec("set_sheet",
-		"Edit a sheet's title block fields and grid. Absent fields are left alone.",
+		"Edit a sheet's title block fields and grid. Absent fields are left "
+		"alone. Not undoable.",
 		joined(QList<FieldSpec>{projectField(), folioField()}, titleBlockFields()));
 
 	tools << toolSpec("list_sheets",

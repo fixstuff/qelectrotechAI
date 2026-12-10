@@ -4,8 +4,11 @@ QElectroTech serves its AI control channel as a [Model Context Protocol](https:/
 endpoint from inside the running application. An MCP client on the same
 machine — Claude Code, or anything else that speaks the protocol — connects
 to it and finds every AI command as a tool with a real schema. Calls run on
-the GUI thread against the projects the user has open, and every change
-lands on the sheet's undo stack.
+the GUI thread against the projects the user has open. Drawing changes
+(symbols, wires, texts, tables, shapes, pictures, numbering) land on the
+project's undo stack. Sheet and project setup does not: `add_sheet`,
+`set_sheet`, `duplicate_sheet`, `move_sheet`, `delete_sheet` and
+`project_defaults` cannot be undone.
 
 There is no second process and no gateway. The server is the application.
 
@@ -72,12 +75,17 @@ action with its description and JSON Schema. The set, in workflow order:
 |---|---|
 | `list_projects` | the projects open in the editor and their index |
 | `new_project`, `open_project`, `save_project`, `close_project` | project life cycle — `close_project` refuses a project with unsaved changes unless `discard: true` |
-| `add_sheet`, `set_sheet`, `list_sheets` | sheets, title blocks, grid — `size: "A".."E"` picks an ANSI preset |
+| `project_defaults` | the title block, grid and wire properties a new sheet starts with, and the project's title (not undoable) |
+| `add_sheet`, `set_sheet`, `list_sheets` | sheets, title blocks, grid — `size: "A".."E"` picks an ANSI preset (adding a sheet and editing its title block or grid are not undoable) |
+| `duplicate_sheet`, `move_sheet`, `delete_sheet` | copy a sheet with everything on it, reorder sheets (cross references and sheet numbers follow), delete a sheet — none of the three is undoable, so `delete_sheet` refuses a sheet holding symbols or wires unless `force: true` |
 | `add_symbol`, `move_symbol`, `set_symbol_info`, `move_symbol_text`, `add_symbol_text`, `list_symbols` | symbols and their information — `add_symbol_text` attaches a free text or an information text to a placed symbol. When the project already embeds a *different* symbol under the same file name (a regenerated library file), `add_symbol` decides by `on_conflict`: `coexist` (default), `replace` or `keep` — the GUI's "Integration of a symbol" dialog is never raised on this path |
+| `copy_symbols` | the editor's copy and paste: symbols and the wires between them, to the same or another sheet, as one undo step |
+| `renumber_symbols` | recount device tags in their current style, previewed first, applied as one undo step |
 | `delete_symbols` | delete placed symbols and every wire on them (the editor's Delete key; all or nothing) |
 | `link_symbols`, `unlink_symbols` | sheet-reference pairs (cross references) and master/slave links — a "next sheet" arrow only pairs with a "previous sheet" arrow, and a linked arrow's label text becomes the partner's zone |
 | `add_text`, `list_texts`, `set_text`, `delete_texts` | free texts — they have no uuid, so `set_text`/`delete_texts` address them by the index `list_texts` reports (top-to-bottom, left-to-right), by exact content (`match_text`) or by `prefix`; `set_text` edits one text (content, position, rotation), `delete_texts` takes every match or `all: true` |
 | `add_wire`, `list_wires`, `set_wire`, `autonum_wires` | wires and wire numbers — `line_weight` (default 1) draws a heavier line, e.g. 3 for network cabling |
+| `renumber_wires` | renumber every wire in one numbering style, previewed first, applied as one undo step |
 | `delete_wires` | delete wires by the `id` `list_wires` reports (all or nothing), or every wire on a sheet with `all: true` — how a wire that landed on the wrong terminal goes away |
 | `add_image`, `list_images`, `move_image`, `delete_images` | pictures on a sheet (PNG, JPG, BMP, SVG) — isometric views, photographs, a scan to trace over. `width`/`height` set the drawn size, `resample_width` shrinks the stored pixels, and images address by the `index` `list_images` reports, as free texts do |
 | `add_table`, `list_tables`, `move_table`, `delete_tables` | live bill-of-materials (`bom`) / `summary` / `wirelist` tables, with a custom `query` — a table whose query was wrong is replaced with `delete_tables` + `add_table` |
@@ -85,6 +93,8 @@ action with its description and JSON Schema. The set, in workflow order:
 | `check_sheet` | audit a sheet against the drafting rules — wires crossing symbols, symbols and texts overlapping, wires with no number — with the geometry done for you |
 | `undo`, `redo`, `undo_history` | the project's undo stack: step back from a build pass that went wrong, and see what it did |
 | `render_sheet`, `screenshot` | a PNG of a sheet, or of the editor window, returned inline as an image |
+| `export_project` | PDF, PNG or SVG of the sheets, and CSV/JSON exports (bill of materials, cables, wires, nets, links) of the open project, unsaved changes included |
+| `read_log` | the last lines of the editor's log, including warnings never shown on screen |
 | `query`, `update_database` | read the project database (single SELECT) |
 | `batch` | many commands in one call |
 | `capabilities` | this list |
@@ -154,7 +164,9 @@ version of each check is useless:
 ### Undoing
 
 `undo`, `redo` and `undo_history` drive the project's one undo stack — the
-same one Ctrl+Z uses, shared by every sheet. `undo_history` lists the
+same one Ctrl+Z uses, shared by every sheet. Sheet and project setup
+(`add_sheet`, `set_sheet`, `duplicate_sheet`, `move_sheet`, `delete_sheet`,
+`project_defaults`) is not on it, so undo does not reverse those. `undo_history` lists the
 commands in the editor's own wording, marks which are already undone, and
 gives the stack position, so the way back from a build pass is: read the
 position before the pass, read it after, undo the difference. A command

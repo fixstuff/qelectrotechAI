@@ -452,7 +452,7 @@
           <item row="0" column="0" colspan="3">
            <widget class="QLabel" name="m_mcp_intro_label">
             <property name="text">
-             <string>Lets an AI assistant on this computer (Claude Code or any other MCP client) read and edit the projects open in QElectroTech. Every tool call lands on the undo stack. The server listens on 127.0.0.1 only and is never reachable from the network.</string>
+             <string>Lets an AI assistant on this computer (Claude Code or any other MCP client) read and edit the projects open in QElectroTech. Drawing changes land on the undo stack; adding, editing, copying, moving or deleting sheets and changing project defaults do not. The server listens on 127.0.0.1 only and is never reachable from the network.</string>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
