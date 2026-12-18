@@ -1,5 +1,9 @@
 # QElectroTech with a built-in MCP server
 
+> **Shared as-is.** This is published so the work stays available to anyone who
+> finds it useful. It is not actively maintained: issues and pull requests may go
+> unanswered, and it comes with no warranty (see the license).
+
 A fork of [QElectroTech](https://github.com/qelectrotech/qelectrotech-source-mirror) that adds a
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server so AI
 assistants can drive it. The running editor serves an "AI control channel" on
