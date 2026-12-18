@@ -8,3 +8,5 @@ doc/*
 !doc/QElectroTech.qch
 QElectroTech.tag
 !doc/doc-utils
+# local assistant settings
+.claude/
