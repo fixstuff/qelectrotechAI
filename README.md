@@ -32,6 +32,8 @@ place of QET's French-derived terms (folio, element, conductor, collection,
 nomenclature). The old tool and field names are still accepted and mapped to
 the new ones.
 
+The AI-control work in this fork is by James Belcher ([fixstuff](https://github.com/fixstuff)), with Claude (Anthropic).
+
 ### Automatic wire creation is off by default (this fork)
 
 Upstream starts every project with "Automatic wire creation" on, so moving
